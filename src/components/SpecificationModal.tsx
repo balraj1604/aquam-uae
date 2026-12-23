@@ -1,58 +1,184 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
-import { type Product, type Spec, formatAED, depositFor, filtrationStages, patent, waterQuality, ENGINEERING_CONFIRMATION } from '../data/products';
-import { Dialog } from './Dialog';
-
-const tabs = ['Overview & Capacity', 'Technical Datasheet', 'Filtration & Maintenance', 'UAE Fulfillment & Pricing'];
-
+import { useEffect, useRef, useState } from "react";
+import {
+  type Product,
+  type Spec,
+  formatAED,
+  depositFor,
+  filtrationStages,
+  filterInterval,
+  typicalYield,
+} from "../data/products";
+import { media } from "../lib/media";
+import { Dialog } from "./Dialog";
+import { ProductVisual } from "./ProductElevation";
+import { Tabs } from "./Tabs";
+const tabs = [
+  "Overview",
+  "Technical Datasheet",
+  "Filtration & Maintenance",
+  "UAE Pricing",
+];
 function SpecTable({ rows }: { rows: Spec[] }) {
-  return <dl className="spec-sheet">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="technical">{value}</dd></div>)}</dl>;
+  return (
+    <dl className="spec-sheet">
+      {rows.map(([key, value]) => (
+        <div key={key}>
+          <dt>{key}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
-
-export function SpecificationModal({ product, onClose, onAdd, onQuote }: { product: Product; onClose: () => void; onAdd: (product: Product) => void; onQuote: () => void }) {
-  const [activeTab, setActiveTab] = useState(0);
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const price = product.price === null ? 'Custom Quote' : formatAED(product.price);
-  const deposit = product.price === null ? '25% of custom quote' : formatAED(depositFor(product.price));
-  const activateTab = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let next: number;
-    if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-    else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = tabs.length - 1;
-    else return;
-    event.preventDefault(); setActiveTab(next); tabRefs.current[next]?.focus();
-  };
-  return <Dialog titleId="spec-title" className="spec-dialog" onClose={onClose}>
-    <header className="spec-header"><p className="eyebrow">TOKYO ENGINEERING / UAE COLLECTION</p><h2 id="spec-title">{product.name}</h2><p>{product.cardDetail}</p></header>
-    <div className="spec-tabs" role="tablist" aria-label={`${product.name} datasheet sections`}>
-      {tabs.map((label, index) => <button key={label} ref={element => { tabRefs.current[index] = element; }} id={`spec-tab-${index}`} role="tab" aria-selected={activeTab === index} aria-controls={`spec-panel-${index}`} tabIndex={activeTab === index ? 0 : -1} onClick={() => setActiveTab(index)} onKeyDown={event => activateTab(event, index)}><span className="technical">0{index + 1}</span>{label}</button>)}
-    </div>
-    <div className="spec-panel" id="spec-panel-0" role="tabpanel" aria-labelledby="spec-tab-0" hidden={activeTab !== 0} tabIndex={0}>
-      <div className="spec-overview"><figure className="spec-overview-art"><img src={product.image} alt={product.name} width={864} height={1152} /><figcaption className="technical">{product.name} / UAE COLLECTION</figcaption></figure>
-        <div className="spec-overview-copy"><p className="eyebrow">OVERVIEW & CAPACITY</p><h3>Water for your everyday.</h3><p>{product.description}</p><div className="spec-use"><span className="technical">IDEAL USE</span><p>{product.use}</p></div><p className="spec-capacity-note">~{(product.output * 2).toLocaleString('en')} × 500 ml bottles/day. People served is an approximate capacity guide; actual yield varies with ambient conditions.</p></div>
+export function SpecificationModal({
+  product,
+  initialTab = 0,
+  onClose,
+  onAdd,
+  onQuote,
+}: {
+  product: Product;
+  initialTab?: number;
+  onClose: () => void;
+  onAdd: (p: Product) => void;
+  onQuote: () => void;
+}) {
+  const [tab, setTab] = useState(initialTab),
+    scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [tab]);
+  const price =
+    product.price === null ? "Custom Quote" : formatAED(product.price);
+  return (
+    <Dialog titleId="spec-title" className="spec-dialog" onClose={onClose}>
+      <header className="spec-header">
+        <p className="eyebrow">AQUAM / UAE COLLECTION</p>
+        <h2 id="spec-title">{product.name}</h2>
+        <Tabs
+          labels={tabs}
+          value={tab}
+          onChange={setTab}
+          id="spec"
+          label="Specification sections"
+        />
+      </header>
+      <div className="spec-scroll" ref={scrollRef}>
+        <div
+          hidden={tab !== 0}
+          role="tabpanel"
+          id="spec-panel-0"
+          aria-labelledby="spec-tab-0"
+          tabIndex={0}
+        >
+          <div className="spec-overview">
+            <div className="spec-overview-art">
+              <ProductVisual product={product} />
+            </div>
+            <div>
+              <h3>{product.cardDetail}</h3>
+              <p>{product.description}</p>
+              <p>{product.dailyYield}</p>
+              <p>{typicalYield(product)}</p>
+              {product.concept && (
+                <p className="concept-tag">{product.concept}</p>
+              )}
+              <p>{product.use}</p>
+            </div>
+          </div>
+        </div>
+        <div
+          hidden={tab !== 1}
+          role="tabpanel"
+          id="spec-panel-1"
+          aria-labelledby="spec-tab-1"
+          tabIndex={0}
+        >
+          <h3>Technical Datasheet</h3>
+          <SpecTable rows={product.specs} />
+        </div>
+        <div
+          hidden={tab !== 2}
+          role="tabpanel"
+          id="spec-panel-2"
+          aria-labelledby="spec-tab-2"
+          tabIndex={0}
+        >
+          <h3>Filtration & Maintenance</h3>
+          <p>{product.filtration}</p>
+          <ol className="filtration-stages">
+            {filtrationStages.map((s) => (
+              <li key={s.title}>
+                <h4>{s.title}</h4>
+                <p>{s.detail}</p>
+              </li>
+            ))}
+          </ol>
+          <p>
+            {filterInterval(product)}. AED 850 per AF-1/2/3 replacement kit for
+            compatible models.
+          </p>
+          <p>
+            Complimentary first-year Dubai filter pack at launch. Industrial
+            service is specified per project.
+          </p>
+          <p>
+            {product.autoPause}. Output depends on temperature and humidity.
+          </p>
+        </div>
+        <div
+          hidden={tab !== 3}
+          role="tabpanel"
+          id="spec-panel-3"
+          aria-labelledby="spec-tab-3"
+          tabIndex={0}
+        >
+          <h3>UAE Pricing</h3>
+          <SpecTable
+            rows={[
+              ["Model", price],
+              [
+                "25% refundable deposit",
+                product.price === null
+                  ? "Based on accepted proposal"
+                  : formatAED(depositFor(product.price)),
+              ],
+              [
+                "Warranty",
+                "1-year standard · extend to 5 years total for AED 2,400",
+              ],
+              ["Electrical configuration", product.supply],
+              [
+                "Delivery",
+                "Approximately 3 months, subject to order confirmation",
+              ],
+              [
+                "Launch inclusion",
+                "Complimentary first-year Dubai filter pack for residential / commercial units",
+              ],
+            ]}
+          />
+          <p className="small-note">
+            Final quotation defines taxes, installation, delivery and export
+            conformity. No payment is collected on this site.
+          </p>
+        </div>
       </div>
-      <dl className="spec-metrics"><div><dt>Daily Yield</dt><dd className="technical">Up to {product.output.toLocaleString('en')}<small>L/day</small></dd></div><div><dt>People Served</dt><dd className="technical">{product.people}<small>people/day</small></dd></div><div><dt>Internal Tank</dt><dd className="technical spec-metric-detail">{product.tank}</dd></div><div><dt>Price / 25% Deposit</dt><dd className="technical spec-metric-price">{price}<small>{deposit} deposit</small></dd></div></dl>
-      <p className="spec-footnote">{product.dailyYield}. {product.autoPause !== ENGINEERING_CONFIRMATION ? `${product.autoPause}.` : 'Climate operating limits: ' + ENGINEERING_CONFIRMATION + '.'}</p>
-    </div>
-    <div className="spec-panel" id="spec-panel-1" role="tabpanel" aria-labelledby="spec-tab-1" hidden={activeTab !== 1} tabIndex={0}>
-      <div className="spec-panel-heading"><p className="eyebrow">ENGINEERING / {product.name}</p><h3>Technical Datasheet</h3><p>Model-specific details, including test conditions and provisional values where applicable.</p></div>
-      <SpecTable rows={product.specs} />
-    </div>
-    <div className="spec-panel" id="spec-panel-2" role="tabpanel" aria-labelledby="spec-tab-2" hidden={activeTab !== 2} tabIndex={0}>
-      <div className="spec-panel-heading"><p className="eyebrow">AIR TO GLASS / FIVE STAGES</p><h3>Filtration & Maintenance</h3><p>{waterQuality}.</p></div>
-      <ol className="filtration-stages">{filtrationStages.map((stage, index) => <li key={stage.title}><span className="technical">0{index + 1}</span><div><h4>{stage.title}</h4><p>{stage.detail}</p></div></li>)}</ol>
-      <div className="spec-care-grid"><div className="operating-note"><h3>Climate-aware operation.</h3><p>{product.autoPause === ENGINEERING_CONFIRMATION ? `Climate auto-pause for ${product.name}: ${ENGINEERING_CONFIRMATION}. The below-10°C / 35% RH threshold is verified for AQ-20X and AQ-20XR.` : `${product.autoPause}. Rated yield is measured at 27°C / 70% RH.`}</p><p>Daily output varies with temperature and relative humidity.</p></div><div className="operating-note"><h3>Annual filter replacement.</h3><p>Annual Filter Kit · AED 850/yr per unit.</p><p>Continuous UV-C circulation · {patent}. 5-Year UAE Warranty available at AED 2,400 per unit.</p></div></div>
-    </div>
-    <div className="spec-panel" id="spec-panel-3" role="tabpanel" aria-labelledby="spec-tab-3" hidden={activeTab !== 3} tabIndex={0}>
-      <div className="spec-panel-heading"><p className="eyebrow">TOKYO → THE EMIRATES</p><h3>UAE Fulfillment & Pricing</h3><p>A refundable reservation, followed by Tokyo build and export.</p></div>
-      <SpecTable rows={[
-        ['Model price', price], ['25% refundable reservation deposit', deposit],
-        ['Balance prior to UAE delivery', product.price === null ? '75% of custom quote' : formatAED(product.price - depositFor(product.price))],
-        ['Annual Filter Kit', 'AED 850/yr per unit'], ['5-Year UAE Warranty', 'AED 2,400 per unit'],
-        ['Tokyo build & export lead time', '~3 months'], ['UAE electrical configuration', product.supply],
-      ]} />
-      <p className="spec-footnote">Model price, deposit and balance shown above exclude optional filter and warranty additions. AQ-1000 pricing is established by custom quote.</p>
-    </div>
-    <footer className="spec-purchase"><div><strong className="technical">{price}</strong><span className="technical">25% refundable reservation · {deposit}</span></div><button className="button button-dark" onClick={() => product.price === null ? onQuote() : onAdd(product)}>{product.price === null ? 'Request Custom Quote' : 'Reserve · 25% Deposit'}</button></footer>
-  </Dialog>;
+      <footer className="spec-purchase">
+        <a
+          className="button button-outline"
+          href={media(product.datasheet)}
+          download
+        >
+          Download Spec Sheet (PDF)
+        </a>
+        <button
+          className="button button-dark"
+          onClick={() => (product.price === null ? onQuote() : onAdd(product))}
+        >
+          {product.price === null ? "Request Proposal" : `Reserve · ${price}`}
+        </button>
+      </footer>
+    </Dialog>
+  );
 }

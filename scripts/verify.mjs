@@ -1,103 +1,318 @@
-import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, existsSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import ts from 'typescript';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-const root = path.resolve(import.meta.dirname, '..');
-const temporary = mkdtempSync(path.join(tmpdir(), 'aquam-check-'));
+import assert from "node:assert/strict";
+import {
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  readdirSync,
+  mkdtempSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import ts from "typescript";
+import { build } from "esbuild";
+const root = path.resolve(import.meta.dirname, ".."),
+  temporary = mkdtempSync(path.join(tmpdir(), "aquam-check-"));
+const read = (p) => readFileSync(path.join(root, p), "utf8");
+const compile = (s) =>
+  ts.transpileModule(s, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+    },
+  }).outputText;
+const mod = async (name, source) => {
+  const file = path.join(temporary, name + ".mjs");
+  writeFileSync(file, compile(source));
+  return import(pathToFileURL(file).href);
+};
 try {
-  const compile = source => ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
-  const mediaSource = readFileSync(path.join(root, 'src/lib/media.ts'), 'utf8');
-  for (const [index, base] of ['./', '/', '/aquam-uae/', '/aquam-uae///'].entries()) {
-    const mediaPath = path.join(temporary, `media-${index}.mjs`);
-    writeFileSync(mediaPath, compile(mediaSource.replace('import.meta.env.BASE_URL', JSON.stringify(base))));
-    const { media } = await import(pathToFileURL(mediaPath).href);
-    assert.equal(media('/products/aq20x.webp'), `${base.replace(/\/+$/, '')}/media/products/aq20x.webp`);
-    assert.ok(!media('products/aq20x.webp').includes('//'));
+  for (const [i, base] of [
+    "./",
+    "/",
+    "/aquam-uae/",
+    "/aquam-uae///",
+  ].entries()) {
+    const { media } = await mod(
+      "media-" + i,
+      read("src/lib/media.ts").replace(
+        "import.meta.env.BASE_URL",
+        JSON.stringify(base),
+      ),
+    );
+    assert.equal(
+      media("/products/aq20x.webp"),
+      base.replace(/\/+$/, "") + "/media/products/aq20x.webp",
+    );
+    assert.equal(
+      media("datasheets/AQUAM-AQ-20X-UAE.pdf"),
+      base.replace(/\/+$/, "") + "/datasheets/AQUAM-AQ-20X-UAE.pdf",
+    );
   }
-  const source = readFileSync(path.join(root, 'src/data/products.ts'), 'utf8').replace("'../lib/media'", "'./media-0.mjs'");
-  const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
-  const modulePath = path.join(temporary, 'products.mjs'); writeFileSync(modulePath, outputText);
-  const { products, bagTotal, depositFor, unitTotal, ENGINEERING_CONFIRMATION } = await import(pathToFileURL(modulePath).href);
-  assert.deepEqual(products.map(p => p.price), [28900, 21900, 89000, 135000, 229000, null]);
-  assert.deepEqual(products.filter(p => p.price !== null).map(p => depositFor(p.price)), [7225, 5475, 22250, 33750, 57250]);
-  assert.deepEqual(products.map(p => p.output), [20, 20, 80, 60, 200, 1000]);
-  const bronze = { key:'aq-20x', productId:'aq-20x', quantity:2, addons:['filters','warranty'] };
-  const white = { key:'aq-20xr', productId:'aq-20xr', quantity:1, addons:[] };
-  assert.equal(unitTotal(bronze), 32150);
-  assert.equal(bagTotal([bronze]), 64300); assert.equal(depositFor(bagTotal([bronze])), 16075);
-  assert.equal(bagTotal([bronze, white]), 86200); assert.equal(depositFor(bagTotal([bronze, white])), 21550);
-  assert.equal(bagTotal([bronze, white]) - depositFor(bagTotal([bronze, white])), 64650);
-  assert.equal(bagTotal([]), 0);
-  assert.equal(bagTotal([{...bronze, addons:[], quantity:1}]), 28900);
-  assert.equal(depositFor(29750), 7437.5);
-  for (const product of products) assert.ok(existsSync(path.join(root, 'public', product.image)), product.image);
-  // Supplied executive specification sheet: unknown measurements must stay unknown.
-  for (const id of ['aq-80', 'aq-1000']) {
-    const product = products.find(item => item.id === id);
-    for (const field of ['dimensions', 'weight', 'tank', 'power']) assert.equal(product[field], ENGINEERING_CONFIRMATION, `${id}.${field}`);
+  const { products, bagTotal, depositFor, unitTotal } = await mod(
+    "products",
+    read("src/data/products.ts").replace(
+      /['"]\.\.\/lib\/media['"]/,
+      '"./media-0.mjs"',
+    ),
+  );
+  assert.deepEqual(
+    products.map((p) => p.id),
+    ["aq-20x", "aq-20xr", "aq-80v", "aq-60v", "aq-200", "aq-1000"],
+  );
+  assert.deepEqual(
+    products.map((p) => p.output),
+    [22, 22, 80, 60, 200, 1000],
+  );
+  assert.deepEqual(
+    products.map((p) => p.price),
+    [28900, 21900, 89000, 135000, 229000, null],
+  );
+  assert.deepEqual(
+    products.map((p) => p.typicalOutput),
+    [12, 12, null, 24, null, null],
+  );
+  assert.equal(products[2].chilled, "Room-temperature dispense");
+  assert.equal(
+    products[4].activeKw,
+    null,
+    "Never convert 18.5 A into an invented power rating",
+  );
+  assert.equal(products[4].weight, "380 kg");
+  for (const p of products) {
+    assert.ok(existsSync(path.join(root, "public", p.datasheet)));
+    if (p.image) assert.ok(existsSync(path.join(root, "public", p.image)));
+    assert.equal(
+      readFileSync(path.join(root, "public", p.datasheet))
+        .subarray(0, 4)
+        .toString(),
+      "%PDF",
+    );
+    assert.match(p.autoPause, /≤15°C.*≤40% RH/);
   }
-  assert.equal(products.find(p => p.id === 'aq-20xr').tank, ENGINEERING_CONFIRMATION);
-  assert.equal(products.find(p => p.id === 'aq-200').weight, '600 kg (provisional)');
-  assert.equal(products.find(p => p.id === 'aq-1000').chilled, ENGINEERING_CONFIRMATION);
-  const impactPath = path.join(temporary, 'impact.mjs');
-  writeFileSync(impactPath, compile(readFileSync(path.join(root, 'src/lib/impact.ts'), 'utf8')));
-  const { calculateImpact } = await import(pathToFileURL(impactPath).href);
-  assert.deepEqual(calculateImpact(50, 1, 1), { dailyLiters: 50, bottles500ml: 36500, plasticKg: 730, co2Tonnes: 7.3, jugs5Gal: 966 });
-  assert.deepEqual(calculateImpact(20, 1, 1), { dailyLiters: 20, bottles500ml: 14600, plasticKg: 292, co2Tonnes: 2.92, jugs5Gal: 386 });
-  assert.deepEqual(calculateImpact(1000, 20, 5), { dailyLiters: 20000, bottles500ml: 73000000, plasticKg: 1460000, co2Tonnes: 14600, jugs5Gal: 1931217 });
-  assert.deepEqual(calculateImpact(60, 3, 3), { dailyLiters: 180, bottles500ml: 394200, plasticKg: 7884, co2Tonnes: 78.84, jugs5Gal: 10429 });
-  const renderComponent = async (name, props = {}) => {
-    const source = readFileSync(path.join(root, `src/components/${name}.tsx`), 'utf8');
-    let code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-    code = code.replaceAll("'../data/products'", "'./products.mjs'").replaceAll("'../lib/impact'", "'./impact.mjs'")
-      .replaceAll('"react/jsx-runtime"', JSON.stringify(pathToFileURL(path.join(root, 'node_modules/react/jsx-runtime.js')).href))
-      .replaceAll("'react'", JSON.stringify(pathToFileURL(path.join(root, 'node_modules/react/index.js')).href));
-    const target = path.join(temporary, `${name}.mjs`);
-    writeFileSync(target, code);
-    const component = await import(pathToFileURL(target).href);
-    return renderToStaticMarkup(createElement(component[name], props));
+  const item = {
+    key: "aq-20x",
+    productId: "aq-20x",
+    quantity: 2,
+    addons: ["filters", "warranty"],
   };
-  const renderWarnings = [];
-  const originalError = console.error;
-  let impact, collection;
-  try {
-    console.error = (...args) => renderWarnings.push(args.join(' '));
-    impact = await renderComponent('Impact');
-    collection = await renderComponent('Collection', { onSelect() {}, onReserve() {}, onQuote() {} });
-  } finally { console.error = originalError; }
-  assert.deepEqual(renderWarnings, [], 'React rendering must not emit warnings');
-  assert.equal((impact.match(/data-metric=/g) || []).length, 4);
-  assert.equal((impact.match(/aria-pressed="true"/g) || []).length, 2);
-  assert.equal((impact.match(/class="readiness-number technical"/g) || []).length, 6);
-  assert.ok(impact.includes('14,600') && impact.includes('292') && impact.includes('2.92') && impact.includes('386'));
-  assert.equal((impact.match(/<option/g) || []).length, 20);
-  assert.equal((impact.match(/role="img"/g) || []).length, 3);
-  assert.equal((collection.match(/class="comparison-model"/g) || []).length, 6);
-  assert.equal((collection.match(/<th scope="col"/g) || []).length, 10);
-  for (const label of ['Mori Building', 'Nomura Real Estate', 'Tokyo Metropolitan Government', 'Noto Peninsula', '12 × AQ-60V', 'SusHi Tech Global']) assert.ok(impact.includes(label));
-  const frames = Array.from({length:168}, (_,i) => `frame-${String(i+1).padStart(4,'0')}.webp`);
-  assert.equal(readdirSync(path.join(root,'public/media/frames')).filter(f=>/^frame-\d{4}\.webp$/.test(f)).length,168);
-  for (const frame of frames) assert.ok(existsSync(path.join(root,'public/media/frames',frame)),frame);
-  assert.ok(!existsSync(path.join(root,'public/images')));
-  const pkg = JSON.parse(readFileSync(path.join(root,'package.json'),'utf8'));
-  assert.ok(!pkg.dependencies.three && !pkg.devDependencies['@types/three']);
-  const index = readFileSync(path.join(root,'dist/index.html'),'utf8');
-  assert.ok(index.includes('./media/poster.webp'));
-  assert.ok(index.includes('Plus+Jakarta+Sans') && index.includes('JetBrains+Mono'));
-  assert.ok(!/Cormorant|Garamond|ital,wght/.test(index));
-  const localAssets = [...index.matchAll(/(?:src|href)="(\.\/[^"?#]+)"/g)].map(match => match[1]);
-  assert.ok(localAssets.length >= 4);
-  for (const asset of localAssets) {
-    assert.ok(existsSync(path.join(root, 'dist', asset)), asset);
-    for (const base of ['https://example.com/', 'https://example.com/aquam-uae/']) assert.equal(new URL(asset, base).href, base + asset.slice(2));
+  assert.equal(unitTotal(item), 32150);
+  assert.equal(bagTotal([item]), 64300);
+  assert.equal(depositFor(bagTotal([item])), 16075);
+  const { calculateImpact, calculateRunningCost, defaultYield } = await mod(
+    "impact",
+    read("src/lib/impact.ts"),
+  );
+  assert.deepEqual(calculateImpact(50, 1, 1), {
+    dailyLiters: 50,
+    bottles500ml: 36500,
+    plasticKg: 730,
+    co2Tonnes: 7.3,
+    jugs5Gal: 966,
+  });
+  assert.equal(defaultYield(products[0], "typical"), 12);
+  assert.equal(defaultYield(products[0], "peak"), 22);
+  assert.equal(defaultYield(products[2], "typical"), 32);
+  const input = {
+    product: products[0],
+    units: 1,
+    years: 1,
+    dailyYield: 12,
+    dailyKwh: 12.48,
+    tariff: 0.38,
+    benchmark: 2.5,
+    annualFilter: 850,
+    capitalPerUnit: 28900,
+    launchBonus: true,
+  };
+  const one = calculateRunningCost(input);
+  assert.equal(one.annualLitres, 4380);
+  assert.equal(one.costs.firstYearFilters, 0);
+  assert.equal(one.costs.filters, 850);
+  assert.ok(Math.abs(one.costs.electricity - 1730.976) < 0.001);
+  assert.ok(one.costs.payback > 3 && one.costs.payback < 4);
+  const multi = calculateRunningCost({ ...input, units: 3, years: 5 });
+  assert.equal(multi.annualLitres, one.annualLitres * 3);
+  assert.equal(multi.costs.filters, 2550);
+  assert.ok(
+    Math.abs(
+      multi.costs.operatingTotal -
+        ((one.costs.electricity + 850) * 5 - 850) * 3,
+    ) < 0.001,
+  );
+  assert.ok(Math.abs(multi.costs.payback - one.costs.payback) < 0.001);
+  const semi = calculateRunningCost({
+    ...input,
+    product: products[3],
+    annualFilter: 1700,
+    years: 3,
+  });
+  assert.equal(semi.costs.firstYearFilters, 0);
+  assert.equal(semi.costs.filters, 1700);
+  assert.equal(
+    calculateRunningCost({ ...input, benchmark: 0 }).costs.payback,
+    Infinity,
+  );
+  assert.equal(
+    calculateRunningCost({ ...input, capitalPerUnit: null }).costs.payback,
+    null,
+  );
+  assert.equal(calculateRunningCost({ ...input, dailyKwh: null }).costs, null);
+  assert.equal(
+    calculateRunningCost({ ...input, annualFilter: null }).costs,
+    null,
+  );
+  assert.equal(calculateRunningCost({ ...input, dailyYield: 0 }).costs, null);
+  assert.equal(
+    calculateRunningCost({ ...input, launchBonus: false }).costs
+      .firstYearFilters,
+    850,
+  );
+  const { recommendModel } = await mod(
+    "finder",
+    read("src/lib/modelFinder.ts"),
+  );
+  assert.equal(recommendModel(0, 0, 0).units, 2);
+  assert.equal(recommendModel(1, 0, 2).units, 3);
+  assert.equal(recommendModel(1, 1, 0).id, "aq-80v");
+  assert.equal(recommendModel(1, 1, 2).compatible, false);
+  assert.equal(recommendModel(3, 2, 0).compatible, false);
+  assert.equal(recommendModel(3, 2, 1).id, "aq-1000");
+  // Mock transport: never transmit a real inquiry in verification.
+  globalThis.window = {
+    location: { hostname: "aquam-uae.netlify.app" },
+    setTimeout,
+  };
+  let posted;
+  globalThis.fetch = async (url, options) => {
+    posted = { url, ...options };
+    return new Response("", { status: 200 });
+  };
+  const { submitNetlify } = await mod("forms", read("src/lib/forms.ts"));
+  assert.equal(
+    await submitNetlify({
+      "form-name": "aquam-reservation",
+      name: "Test & QA",
+    }),
+    "submitted",
+  );
+  assert.equal(posted.url, "/");
+  assert.equal(posted.method, "POST");
+  assert.equal(new URLSearchParams(posted.body).get("name"), "Test & QA");
+  window.location.hostname = "localhost";
+  assert.equal(await submitNetlify({ "form-name": "aquam-quote" }), "local");
+  window.location.hostname = "aquam-uae.netlify.app";
+  globalThis.fetch = async () => new Response("", { status: 500 });
+  assert.equal(await submitNetlify({ "form-name": "aquam-quote" }), "local");
+  globalThis.fetch = async () => {
+    throw new Error("offline");
+  };
+  assert.equal(await submitNetlify({ "form-name": "aquam-quote" }), "local");
+  const css = read("src/style.css");
+  for (const match of css.matchAll(/font-size:\s*([^;}]+)/g)) {
+    for (const size of match[1].matchAll(/([\d.]+)(px|rem)/g))
+      assert.ok(Number(size[1]) * (size[2] === "rem" ? 16 : 1) >= 11, match[0]);
   }
-  const bundledJs = readdirSync(path.join(root,'dist/assets')).filter(f=>f.endsWith('.js')).map(f=>readFileSync(path.join(root,'dist/assets',f),'utf8')).join('');
-  assert.ok(bundledJs.includes('/media/'));
-  assert.ok(!bundledJs.includes('/aquam-uae/media/'));
-  assert.ok(!/WebGLRenderer|THREE\.REVISION/.test(bundledJs));
-  console.log('PASS: supplied spec placeholders; impact benchmark, default, multi-unit and maximum scenarios; warning-free React rendering, calculator controls, SVGs, checklist, proof and comparison; six-model pricing, extras, deposits, balances; 168 frames, product images and fonts; relative root/subpath assets and slash-safe media joins.');
-} finally { rmSync(temporary,{recursive:true,force:true}); }
+  const luminance = (hex) => {
+    const rgb = hex
+      .match(/[a-f\d]{2}/gi)
+      .map((c) => parseInt(c, 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+  };
+  const contrast = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((a, b) => b - a);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  for (const bg of ["F4F1EC", "EAE4DA"])
+    for (const fg of ["151311", "62574C"])
+      assert.ok(contrast(bg, fg) >= 4.5, `${bg}/${fg} ${contrast(bg, fg)}`);
+  for (const fg of ["F4F1EC", "CFC4B6"])
+    assert.ok(contrast("151311", fg) >= 4.5);
+  assert.ok(contrast("F4F1EC", "756655") >= 3);
+  assert.ok(contrast("151311", "A89885") >= 3);
+  const html = read("dist/index.html");
+  assert.ok(html.includes("Inter:wght@300;400;500;600"));
+  assert.ok(html.includes("IBM+Plex+Mono"));
+  for (const name of ["aquam-reservation", "aquam-quote"])
+    assert.ok(html.includes(`name="${name}"`));
+  const sourceFiles = [
+    "src/App.tsx",
+    ...readdirSync(path.join(root, "src/components"))
+      .filter((x) => x.endsWith(".tsx"))
+      .map((x) => "src/components/" + x),
+    "src/data/products.ts",
+    "src/style.css",
+  ];
+  const source = sourceFiles.map(read).join("\n");
+  assert.ok(
+    !/Confirmed on engineering|pour-closeup|desert-hero|LOADING SEQUENCE|frame-counter|chapter-rail|illustrativeYield/i.test(
+      source,
+    ),
+  );
+  assert.ok(!/\bconsidered\b|\bextraordinary\b|\beveryday\b/i.test(source));
+  for (let i = 1; i <= 168; i++)
+    assert.ok(
+      existsSync(
+        path.join(
+          root,
+          "public/media/frames",
+          `frame-${String(i).padStart(4, "0")}.webp`,
+        ),
+      ),
+    );
+  // Render the actual component tree without browser APIs or any network traffic.
+  const renderedModule = path.join(temporary, "render.cjs");
+  await build({
+    stdin: {
+      contents: `import React from 'react'; import {renderToStaticMarkup} from 'react-dom/server'; import App from './src/App'; export const render = () => renderToStaticMarkup(React.createElement(App));`,
+      resolveDir: root,
+      loader: "tsx",
+    },
+    bundle: true,
+    platform: "node",
+    format: "cjs",
+    outfile: renderedModule,
+    define: { "import.meta.env": JSON.stringify({ BASE_URL: "./" }) },
+    logLevel: "silent",
+  });
+  const { render } = (await import(pathToFileURL(renderedModule).href)).default;
+  window.matchMedia = () => ({ matches: false });
+  const warnings = [];
+  const reportError = console.error;
+  let markup;
+  try {
+    console.error = (...args) => warnings.push(args.join(" "));
+    markup = render();
+  } finally {
+    console.error = reportError;
+  }
+  assert.deepEqual(warnings, [], "React must render without warnings");
+  assert.equal((markup.match(/class="product-card"/g) || []).length, 6);
+  assert.equal((markup.match(/<summary/g) || []).length, 22);
+  const chapters = [...markup.matchAll(/class="eyebrow">(0[1-9]) \/ /g)].map(
+    (m) => m[1],
+  );
+  assert.deepEqual(chapters, [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+  ]);
+  for (const p of products) assert.ok(markup.includes(`./${p.datasheet}`));
+  window.matchMedia = () => ({ matches: true });
+  const reduced = render();
+  assert.ok(reduced.includes("reduced-story"));
+  assert.ok(!reduced.includes("<canvas"));
+  console.log(
+    "PASS: six-model facts/pricing/PDFs, relative deployment paths, reservation arithmetic, cost/bonus/payback edge cases, model suitability, mock form success/failure, fonts, contrast, prohibited content, 168 animation assets, warning-free React rendering, 20 FAQs, nine chapters and reduced-motion markup.",
+  );
+} finally {
+  rmSync(temporary, { recursive: true, force: true });
+}

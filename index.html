@@ -4,17 +4,66 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#F4F1EC" />
-    <meta name="description" content="Water from thin air. Discover AQUAM's Tokyo-engineered atmospheric water collection for the UAE. Six considered systems. Pure, chilled, mineralized water." />
+    <meta
+      name="description"
+      content="Water from thin air. Discover AQUAM's Tokyo-engineered atmospheric water collection for the UAE. Six systems, 22 to 1,000 litres a day at rated conditions. Compare specifications, indoor yield and UAE running costs."
+    />
     <title>AQUAM UAE — Water from thin air.</title>
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
-    <link rel="preload" as="image" href="%BASE_URL%media/poster.webp" fetchpriority="high" />
+    <link
+      rel="preload"
+      as="image"
+      href="%BASE_URL%media/poster.webp"
+      fetchpriority="high"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
+    <form
+      name="aquam-reservation"
+      method="POST"
+      data-netlify="true"
+      netlify-honeypot="bot-field"
+      hidden
+    >
+      <input type="hidden" name="form-name" value="aquam-reservation" />
+      <input name="name" />
+      <input name="email" />
+      <input name="mobile" />
+      <input name="emirate" />
+      <input name="notes" />
+      <input name="bot-field" />
+      <input name="reference" />
+      <input name="items" />
+      <input name="total" />
+    </form>
+    <form
+      name="aquam-quote"
+      method="POST"
+      data-netlify="true"
+      netlify-honeypot="bot-field"
+      hidden
+    >
+      <input type="hidden" name="form-name" value="aquam-quote" />
+      <input name="name" />
+      <input name="email" />
+      <input name="mobile" />
+      <input name="emirate" />
+      <input name="notes" />
+      <input name="bot-field" />
+      <input name="reference" />
+      <input name="product" />
+    </form>
     <div id="root"></div>
-    <noscript>Please enable JavaScript to explore the AQUAM collection and prepare a reservation.</noscript>
+    <noscript
+      >Please enable JavaScript to explore the AQUAM collection and prepare a
+      reservation.</noscript
+    >
     <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

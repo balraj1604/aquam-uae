@@ -1,35 +1,52 @@
-# AQUAM UAE v2
+# AQUAM UAE storefront · 23 December 2026
 
-Run `npm run dev`, `npm run build`, or `npm run preview`. The development and preview URL is `/`. Production output is `dist/`, with `base: './'` so the same bundle works at a root domain or a subpath such as `/aquam-uae/`.
+Run `npm run build` for TypeScript and Vite production output, then `npm run verify` for the regression checks. `npm run dev` and `npm run preview` serve locally where the environment permits listening on a port. No deployment or push is part of this upgrade.
 
-## Cinematic sequence
+## Structure and facts
 
-`ScrollShowcase.tsx` renders the supplied 168 WebP frames into a HiDPI HTML5 2D canvas. The poster is preloaded in HTML; every eighth frame loads first, followed by four concurrent background requests. Decoded-frame fallback preserves the last available image on slow or interrupted connections. Animation uses time-adjusted damping, runs only when needed, and pauses outside the stage or in hidden tabs. All compressed frames remain preloaded; the decoded cache is bounded to 48 frames, preserving keyframes and a moving window around the playhead. Mobile bitmap decoding is reduced to 720 px wide to further limit memory use. All bitmaps, listeners and pending fetches are cleaned up on unmount.
+Nine numbered bands: arrival, water quality, spaces, collection, impact, ownership, heritage, FAQ and concierge. Inter (300/400/500/600) and IBM Plex Mono (400/500) replace the previous fonts. All CSS font-size declarations are at least 11px. Warm stone, warm sand, charcoal and bronze remain the palette. Bronze is a decorative accent, with darker text on light surfaces and light text on charcoal. Controls have at least 44px touch targets.
 
-The stage spans 520 small viewport heights. Arrival, mechanism and desert overlays follow the damped frame position. Responsive cover geometry keeps the monolith outside the copy and callouts. Reduced motion disables interpolation and smooth navigation. Chapter links work with keyboard input. No WebGL or procedural rendering remains.
+`src/data/products.ts` contains the user-approved six-model UAE brief, reconciled against `/tmp/aquam-jp-audit.md`, `/tmp/aquam-codex-review.txt` and `/tmp/aquam-claude-review.txt`. Typical yield is only presented as documented for AQ-20X, AQ-20XR and AQ-60V. Other indoor yields require site measurement. AQ-80V dispenses at room temperature. AQ-200 electrical power in kW is not inferred from its amperage. AQ-1000 weight and power remain explicitly provisional.
 
-All public imagery is in `public/media/` and resolves through `import.meta.env.BASE_URL`. Fonts are Plus Jakarta Sans and JetBrains Mono. The obsolete `public/images/` assets have been removed.
+`ProductElevation.tsx` supplies schematic SVG elevations for AQ-80V, AQ-200 and AQ-1000. Other product visuals use the requested existing assets. The bronze AQ-20X and interior scenes are labeled concepts. Existing PDFs are linked without modification. `media('datasheets/...')` resolves to `public/datasheets/`; other `media()` paths resolve to `public/media/`. Relative Vite base supports Netlify root and GitHub Pages project paths.
 
-## Collection and reservations
+## Animation
 
-All six models use the supplied stand-free photography. Prices, yields, specifications and institutional claims reproduce the supplied brief. Unprovided commercial dimensions and power requirements are explicitly deferred to final specification.
+The source sequence itself included the excluded person in its later frames. The first 100 clean source frames were resampled to 168 frame files, ending at original frame 100, the empty-desert monolith. Mapping is piecewise: output indices 0–33 use original indices 0–18; 34–119 use 19–85; 120–167 use 86–99 (rounded nearest). Repeated frames slow the clean footage without generating new imagery. The three excluded editorial images were removed from public assets.
 
-The reservation drawer supports quantities, per-unit filter and warranty selections, a 25% refundable deposit, and the balance before UAE delivery. Product selections persist under `aquam-reservation-v2`, with saved values validated before use. Personal contact details remain in session memory. Confirmation snapshots the order and creates a unique reference, copyable summary and print layout. AQ-1000 has a downloadable custom quote brief.
+The canvas retains damped scrolling and three copy beats, with one filtration callout at a time and a single 1px bottom progress bar. Keyframes load first, then frames nearest the scroll target through a maximum-six-fetch queue. Desktop loads 168 files; mobile loads only every second file, up to 84. Decoding has two workers and a 14-bitmap cache. Reduced motion uses only the poster and static summaries, creates no frame queue, and supports live preference changes. No desert-photo crossfade remains.
 
-This static storefront does not send orders, collect payments or transmit enquiries. The relevant form and confirmation screens explain this. A live reservation/payment service is a separate integration.
+## Buying tools
 
-## Verification
+The model finder uses a stated 1 L/person/day drinking allowance, upper-band demand and documented indoor production where available. Commercial sizing allowances are explicitly identified as assumptions. Incompatible outdoor/signage/container/power combinations are called out. Reserve adds one unit; the recommended count remains visible for review.
 
-`npm run build` runs TypeScript checks and Vite production bundling. `npm run verify` checks the six-model pricing, add-on/quantity arithmetic, engineering-confirmation placeholders, calculator benchmark/default/maximum/multi-unit scenarios, React rendering without warnings, media inventory, typography and relative root/subpath asset paths.
+The cost calculator defaults to typical indoor output, with a separate rated-output coastal scenario. Unpublished indoor yields use visible planning allowances of 40% (AQ-80V) or 50% (industrial). Energy defaults to active input × 24 hours, explicitly a conservative assumption; users can edit daily kWh and litres. AQ-200 requires an energy input. Industrial filter/service budgets and AQ-1000 capital cost require a quote. Missing inputs never become zero-cost assumptions.
 
-## Executive review upgrade · 23 December 2026
+Replacement kits are AED 850 annually or AED 1,700 for six-month models. The optional launch inclusion credits the first year's filters for residential/commercial systems. Effective cost includes equipment and operating costs over the chosen horizon; annual savings use recurring costs, with first-year savings also shown. Simple payback above the seven-year service-life guideline is labeled accordingly. Tax, delivery, installation, finance and wider service costs are excluded. Gross bottle/plastic/CO₂ and jug equivalents use the selected production scenario; they are not net lifecycle savings or additive jug/bottle savings.
 
-The four specification tabs use keyboard navigation (left/right arrows, Home/End) and native modal focus handling. All six comparison rows open the matching datasheet, with a keyboard-accessible model button and sticky model column. Product specifications reproduce the user-supplied executive list in session `01a2a3fb-88b8-7e92-ad9a-c7dd27814497`; AQ-200 weight remains provisional, and unstated measurements use “Confirmed on engineering spec sheet.”
+The climate chart contains only the supplied 2024 NCM/UAE.Stat Dubai and Abu Dhabi mean RH series and the 40% threshold. It does not forecast machine output.
 
-The dark impact section includes six model selectors, 1–20 units, 1/3/5-year horizons, four KPIs, a proportional impact chart, climate chart, six-item UAE checklist and five-stage purification schematic. Institutional proof is retained. `src/lib/impact.ts` implements the supplied 200 g CO₂ / 0.02 kg plastic per 500 ml bottle benchmark. Figures are gross displacement at rated output, not net lifecycle savings; reusable jug equivalents are not additional plastic savings. Tree equivalence uses tree-years to preserve the time basis.
+## Forms and concierge
 
-Climate humidity observations are the [NCM / UAE.Stat 2024 monthly means](https://uaestat.fcsc.gov.ae/vis?df%5Bag%5D=FCSA&df%5Bds%5D=FCSC-RDS&df%5Bid%5D=DF_CLIMATE_HUMID&df%5Bvs%5D=3.7.0) for Dubai and Abu Dhabi airport stations. The separately labeled bronze seasonal yield index is illustrative, not calibrated AQUAM performance, and does not change the calculator. Coastal planning ranges are not described as uniform year-round monthly averages. The 35% RH / 10°C threshold is scoped to AQ-20X/20XR; AQ-1000 chilled output and order-specific conformity remain subject to confirmation.
+`src/data/contact.ts` is the single contact configuration. Supply `VITE_CONCIERGE_WHATSAPP` (international digits) and `VITE_CONCIERGE_EMAIL` at build time, or edit that object. No approved number or email was found in the supplied reviews, repository or shared sources; the implementation does not invent either. Until configured, concierge CTAs open the project-inquiry form. Direct WhatsApp/email links appear automatically once configured.
 
-This pass passed the production build and verification script, including server-rendered component checks and dark-theme text contrast. Live desktop/mobile browser verification was unavailable: browser connectors were absent, native browser windows could not be accessed, and the sandbox prevented local HTTP access. No deployment was performed.
+The `aquam-reservation` and `aquam-quote` forms have static build-time registrations in `index.html`, matching field names, honeypots, hidden form names, and URL-encoded `fetch('/')` submissions. Successful responses display “Submitted to AQUAM UAE Concierge.” Local previews, GitHub Pages, errors and timeouts keep a printable/copyable pro-forma invoice or downloadable inquiry brief with a clear local-only status. Customer details remain in session memory except when the visitor submits them. No online payments are collected.
 
-Earlier pass, before this upgrade: desktop (1440 × 900) and mobile (390 × 844) layouts and local reservation interactions were inspected in Chrome using a temporary self-contained fixture generated from the source. That verification does not cover the new impact visuals or tab styling. The environment prevented a preview server from binding a local port, so HTTP delivery at the GitHub Pages path was checked statically, not with a live server.
+[Netlify form detection](https://docs.netlify.com/manage/forms/setup/) must be enabled for the deployment. The forms will register on the next deployment; no live submission or notification delivery has been tested or triggered here.
+
+## Verification and files
+
+Checks cover model facts, six real PDFs, relative base paths, prices/deposits, filter cycles and launch credit, payback edge cases, model suitability, mocked form transport success/failure, declared text contrast, font minimums the 168-file asset inventory, warning-free server rendering, nine unique chapter numbers, 20 FAQs and reduced-motion markup. Live browser validation was blocked: local HTTP listen returned EPERM, native browsers had no accessible windows, and Chromium launch was denied by the sandbox.
+
+Modified existing files:
+- `index.html`, `src/App.tsx`, `src/style.css`
+- `src/data/products.ts`, `src/lib/media.ts`, `src/lib/impact.ts`
+- `src/components/Collection.tsx`, `Dialog.tsx`, `Header.tsx`, `Impact.tsx`, `Invoice.tsx`, `QuoteRequest.tsx`, `ReservationBag.tsx`, `ScrollShowcase.tsx`, `Spaces.tsx`, `SpecificationModal.tsx`
+- `scripts/verify.mjs`, this document and generated `tsconfig.tsbuildinfo`
+- Retimed `public/media/frames/frame-0003.webp` through `frame-0168.webp`; removed the three excluded editorial assets.
+
+Added:
+- `src/data/contact.ts`, `src/lib/forms.ts`, `src/lib/modelFinder.ts`
+- `src/components/ConciergeLinks.tsx`, `FaqSection.tsx`, `Heritage.tsx`, `ModelFinder.tsx`, `OwnershipAndBcp.tsx`, `ProductElevation.tsx`, `Tabs.tsx`, `WaterQuality.tsx`
+
+Pre-existing duplicate-frame deletions, PDF files and `scripts/generate-datasheets.py` were retained as found. The six supplied PDFs were not regenerated.
