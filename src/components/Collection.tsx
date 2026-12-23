@@ -1,22 +1,15 @@
-import { useState } from 'react';
-import { products, formatAED, type Product } from '../data/products';
-import { ProductVisual } from './ProductVisual';
+import { products, formatAED, depositFor, type Product } from '../data/products';
 import { Arrow } from './Icons';
-const filters = ['All pieces', 'For the home', 'Hospitality & beyond'] as const;
-export function Collection({ onSelect }: { onSelect: (product: Product) => void }) {
-  const [filter, setFilter] = useState<typeof filters[number]>('All pieces');
-  const visible = products.filter(product => filter === 'All pieces' || (filter === 'For the home' ? product.output <= 20 : product.output > 20));
+export function Collection({ onSelect, onReserve, onQuote }: { onSelect: (product: Product) => void; onReserve: (product: Product) => void; onQuote: () => void }) {
   return <section className="collection section-shell" id="collection">
-    <div className="section-heading"><div><p className="eyebrow">02 / THE COLLECTION</p><h2>A source for<br /><em>every setting.</em></h2></div><p>From the private residence to the remarkable resort. One philosophy, expressed in six considered forms.</p></div>
-    <div className="collection-toolbar"><div role="group" aria-label="Filter collection">{filters.map(item => <button key={item} onClick={() => setFilter(item)} aria-pressed={filter === item}>{item}</button>)}</div><span className="technical">UAE LANDED PRICING / AED</span></div>
-    <div className="product-grid">{visible.map((product, index) => <article className={`product-card product-${product.id}`} key={product.id}>
-      <button className="product-open" onClick={() => onSelect(product)} aria-label={`Discover ${product.name}`}>
-        <div className="product-image-wrap"><span className="product-index technical">N° {String(products.indexOf(product) + 1).padStart(2, '0')}</span>{product.id === 'aq-20x' && <span className="product-edition technical">SIGNATURE PIECE</span>}<ProductVisual product={product} /><span className="product-view">VIEW SPECIFICATION <Arrow diagonal /></span></div>
-        <div className="product-meta"><span className="technical">{product.use}</span><span className="technical">{product.output.toLocaleString()} L / DAY¹</span></div>
-        <div className="product-title"><h3>{product.name}</h3><Arrow diagonal /></div><p className="product-finish">{product.finish}</p>
-        <div className="product-price"><span>{product.price === null ? 'Custom quote' : formatAED(product.price)}</span><span>{product.price === null ? 'SPECIFIED FOR YOUR SITE' : `RESERVE ${formatAED(product.price * 0.25)}`}</span></div>
-      </button><span className="sr-only">Collection item {index + 1} of {visible.length}</span>
+    <div className="section-heading"><div><p className="eyebrow">03 / THE COLLECTION</p><h2>One essential idea.<br /><span className="muted">Six expressions.</span></h2></div><div className="heading-aside"><p>From the quiet of home to the scale of a resort. Find the AQUAM that belongs in your world.</p><span className="technical">TOKYO BUILT · UAE CONFIGURED</span></div></div>
+    <div className="product-grid">{products.map((product, index) => <article className="product-card" key={product.id}>
+      <button className="product-image" onClick={() => onSelect(product)} aria-label={`Explore ${product.name} specifications`}><img src={product.image} alt={`${product.name}, ${product.finish}, standing directly on warm travertine`} width={864} height={1152} loading="lazy" decoding="async" /><span className="product-badge technical">{product.name}</span><span className="image-index technical">0{index + 1} / 06</span><span className="image-explore" aria-hidden="true"><Arrow diagonal /></span></button>
+      <div className="product-heading"><h3>{product.name}</h3><span className="technical">{product.output.toLocaleString('en')} L/day</span></div><p className="product-finish">{product.finish}</p><p className="product-use">{product.use}</p>
+      <p className="product-tech technical">{product.dimensions}<br />{product.id === 'aq-20x' ? '70 kg · ' : product.id === 'aq-20xr' ? '50 kg · ' : ''}{product.power}</p>
+      <div className="product-price"><strong className="technical">{product.price === null ? 'Custom Quote' : formatAED(product.price)}</strong><span className="technical">{product.price === null ? 'SPECIFIED AROUND YOUR SITE' : `25% deposit ${formatAED(depositFor(product.price))}`}</span></div>
+      <div className="product-actions"><button className="specs-button" onClick={() => onSelect(product)} aria-label={`Specs for ${product.name}`}>Specs <span aria-hidden="true">+</span></button><button className="product-reserve" onClick={() => product.price === null ? onQuote() : onReserve(product)} aria-label={product.price === null ? 'Request Custom Quote for AQ-1000' : `Reserve ${product.name} · 25% Deposit`}>{product.price === null ? 'Request Custom Quote' : 'Reserve · 25% Deposit'}<Arrow diagonal /></button></div>
     </article>)}</div>
-    <p className="collection-footnote technical">¹ Output varies with temperature and humidity. Reference conditions: approximately 27°C / 60% RH. Reserve with a 25% deposit; balance on delivery.</p>
+    <div className="collection-note"><span className="technical">CONSIDERED OWNERSHIP</span><p>25% refundable reservation deposit. Approximately 3 months, built in Tokyo. Daily yields are maxima and vary with temperature and humidity.</p></div>
   </section>;
 }

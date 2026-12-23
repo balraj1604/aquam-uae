@@ -1,25 +1,25 @@
-# AQUAM UAE storefront
+# AQUAM UAE v2
 
-Run `npm run dev` for local development, `npm run build` for the checked production build, and `npm run preview` to serve `dist/` locally. Vite uses `base: './'`; image paths are relative, including the cleaned product image.
+Run `npm run dev`, `npm run build`, or `npm run preview`. The development and preview URL is `/aquam-uae/`. Production output is `dist/`, configured for GitHub Pages at `https://balraj1604.github.io/aquam-uae/`.
 
-## Experience
+## Cinematic sequence
 
-- `src/story.ts`: pure, normalized, reversible seven-chapter choreography.
-- `src/models.ts`: procedural AQ-20X, five illustrative mechanical assemblies, particles, water rings and desert terrain. The mechanism is an explanatory visualization, not a manufacturing CAD drawing.
-- `src/scene.ts`: dynamically loaded Three.js renderer, studio environment, PBR materials, responsive camera, resource disposal and deterministic updates.
-- Reduced-motion visitors receive a static product visual with the same chapter content. WebGL failure also falls back to the product image.
-- Prices, model specifications and credentials are the supplied brief's content. Unprovided dimensions and electrical details are deferred to final specification rather than invented.
+`ScrollShowcase.tsx` renders the supplied 168 WebP frames into a HiDPI HTML5 2D canvas. The poster is preloaded in HTML; every eighth frame loads first, followed by four concurrent background requests. Decoded-frame fallback preserves the last available image on slow or interrupted connections. Animation uses time-adjusted damping, runs only when needed, and pauses outside the stage or in hidden tabs. All compressed frames remain preloaded; the decoded cache is bounded to 48 frames, preserving keyframes and a moving window around the playhead. Mobile bitmap decoding is reduced to 720 px wide to further limit memory use. All bitmaps, listeners and pending fetches are cleaned up on unmount.
 
-## Reservations
+The stage spans 520 small viewport heights. Arrival, mechanism and desert overlays follow the damped frame position. Responsive cover geometry keeps the monolith outside the copy and callouts. Reduced motion disables interpolation and smooth navigation. Chapter links work with keyboard input. No WebGL or procedural rendering remains.
 
-The bag is persisted locally under `aquam-reservation-v1`; saved values are validated on load. Add-ons apply per unit, and the 25% deposit includes selected add-ons. Client details remain in React memory and are not written to local storage. The pro-forma captures a snapshot of the bag with a unique reference and prints using the browser's Print / Save PDF dialog.
+All public imagery is in `public/media/` and resolves through `import.meta.env.BASE_URL`. Fonts are Plus Jakarta Sans and JetBrains Mono. The obsolete `public/images/` assets have been removed.
 
-This is a static storefront. It does not collect payments, submit orders or transmit enquiries. The UI states this at the relevant steps. AQ-1000 enquiries can be downloaded as a text brief for sharing with an AQUAM representative. Payment processing and a reservation backend require a later integration.
+## Collection and reservations
 
-## Product-image cleanup
+All six models use the supplied stand-free photography. Prices, yields, specifications and institutional claims reproduce the supplied brief. Unprovided commercial dimensions and power requirements are explicitly deferred to final specification.
 
-`public/images/aq-20xr.png` is retained unchanged. It contains a red measurement grid. The storefront uses `public/images/aq-20xr-clean.png`, cleaned with the built-in imagegen tool. Review against the original before using as an official product photograph.
+The reservation drawer supports quantities, per-unit filter and warranty selections, a 25% refundable deposit, and the balance before UAE delivery. Product selections persist under `aquam-reservation-v2`, with saved values validated before use. Personal contact details remain in session memory. Confirmation snapshots the order and creates a unique reference, copyable summary and print layout. AQ-1000 has a downloadable custom quote brief.
 
-Final prompt:
+This static storefront does not send orders, collect payments or transmit enquiries. The relevant form and confirmation screens explain this. A live reservation/payment service is a separate integration.
 
-> Use case: precise-object-edit. Asset type: AQUAM AQ-20XR storefront product image. Edit target: the provided white atmospheric water generator photo. Remove only the red measurement grid and the red coordinate numbers overlaid on the photograph, reconstructing the product behind the lines. Preserve the exact product silhouette, geometry, grille, ventilation holes, side access details, tap, black top, small existing AQUAM markings, perspective, proportions, lighting and white background. Do not redesign, add anything, add lettering, or change the product model. Clean faithful product photograph, original portrait composition.
+## Verification
+
+`npm run build` runs TypeScript checks and Vite production bundling. `npm run verify` checks the six-model pricing, add-on/quantity arithmetic, media inventory, typography and GitHub Pages output paths.
+
+Desktop (1440 × 900) and mobile (390 × 844) layouts and local reservation interactions were inspected in Chrome using a temporary self-contained fixture generated from the source. The environment prevented a preview server from binding a local port, so HTTP delivery at the GitHub Pages path was checked statically, not with a live server.

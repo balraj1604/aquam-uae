@@ -1,108 +1,224 @@
-import { useEffect, useRef, useState } from 'react';
-import { chapters, clamp, evaluateStory, smoothstep } from '../story';
-import type { MonolithScene } from '../scene';
+import { useEffect, useRef } from 'react';
+import { media, scrollBehavior } from '../lib/media';
 import { Arrow } from './Icons';
 
+const FRAME_COUNT = 168;
+const stages = [
+  ['01', 'HEPA + Activated Carbon Intake', 'Airborne particulate & odor removal'],
+  ['02', 'Atmospheric Condenser Coils', 'Dew-point cooling & condensation'],
+  ['03', '3-Stage Water Filtration', 'Sediment · UF Hollow-Fiber · Post-Carbon'],
+  ['04', 'Natural-Stone Bio-Mineral Chamber', 'Balanced Japanese mineral infusion'],
+  ['05', 'Patented UV-C Circulation Tank', 'Japan Patent No. 7525218 · 4–10°C chilled'],
+];
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
+const fade = (value: number, start: number, end: number) => clamp((value - start) / (end - start));
+
 export function ScrollShowcase() {
-  const section = useRef<HTMLElement>(null);
-  const host = useRef<HTMLDivElement>(null);
-  const photo = useRef<HTMLDivElement>(null);
-  const chrome = useRef<HTMLDivElement>(null);
-  const progressLine = useRef<HTMLDivElement>(null);
-  const [chapterIndex, setChapterIndex] = useState(0);
-  const [fallback, setFallback] = useState(true);
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const preference = matchMedia('(prefers-reduced-motion: reduce)');
-    let scene: MonolithScene | undefined;
-    let disposed = false, frame = 0, current = 0, target = 0, lastIndex = -1, lastTime = 0;
-    let top = 0, distance = 1;
-    const measure = () => {
-      if (!section.current) return;
-      top = section.current.getBoundingClientRect().top + window.scrollY;
-      distance = Math.max(1, section.current.offsetHeight - window.innerHeight);
-      onScroll();
-    };
-    const render = (time: number) => {
-      frame = 0;
-      if (disposed) return;
-      const dt = Math.min((time - lastTime) / 1000 || 0.016, 0.06); lastTime = time;
-      current = preference.matches ? target : current + (target - current) * (1 - Math.exp(-dt * 13));
-      if (Math.abs(target - current) < 0.00002) current = target;
-      const state = evaluateStory(current);
-      if (state.chapter !== lastIndex) { lastIndex = state.chapter; setChapterIndex(state.chapter); }
-      scene?.update(current);
-      const photoOpacity = preference.matches ? (state.chapter === 6 ? 1 : 0) : state.photo;
-      if (photo.current) photo.current.style.opacity = String(photoOpacity);
-      if (chrome.current) chrome.current.style.opacity = String(1 - photoOpacity);
-      section.current?.style.setProperty('--chapter-opacity', String(1 - smoothstep(0.89, 0.925, current)));
-      section.current?.style.setProperty('--landing-caption-opacity', String(smoothstep(0.55, 0.95, photoOpacity)));
-      if (progressLine.current) progressLine.current.style.transform = `scaleX(${current})`;
-      if (current !== target) frame = requestAnimationFrame(render);
-    };
-    const schedule = () => { if (!frame) { lastTime = performance.now() - 16; frame = requestAnimationFrame(render); } };
-    function onScroll() {
-      const next = clamp((window.scrollY - top) / distance);
-      if (next !== target) { target = next; schedule(); }
-    }
-    const load = async () => {
-      setReduced(preference.matches);
-      if (preference.matches) { scene?.dispose(); scene = undefined; setFallback(true); measure(); return; }
-      if (scene) return;
-      try {
-        const { createScene } = await import('../scene');
-        if (disposed || preference.matches || !host.current) return;
-        scene = createScene(host.current); scene.update(current); setFallback(false);
-      } catch { setFallback(true); }
-    };
-    const lost = (event: Event) => { event.preventDefault(); scene?.dispose(); scene = undefined; setFallback(true); };
-    const element = host.current;
-    element?.addEventListener('webglcontextlost', lost, true);
-    const resizeObserver = new ResizeObserver(measure); resizeObserver.observe(section.current!);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', measure);
-    preference.addEventListener('change', load);
-    measure(); void load();
-    return () => { disposed = true; cancelAnimationFrame(frame); scene?.dispose(); resizeObserver.disconnect(); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', measure); preference.removeEventListener('change', load); element?.removeEventListener('webglcontextlost', lost, true); };
-  }, []);
-  const goToChapter = (index: number) => {
-    if (!section.current) return;
-    const top = section.current.getBoundingClientRect().top + window.scrollY;
-    const distance = section.current.offsetHeight - window.innerHeight;
-    window.scrollTo({ top: top + chapters[index].target * distance, behavior: reduced ? 'instant' : 'smooth' });
+  const sectionRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const posterRef = useRef<HTMLImageElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const loadingRef = useRef<HTMLDivElement>(null);
+  const jump = (progress: number) => {
+    const section = sectionRef.current!, viewport = viewportRef.current!;
+    window.scrollTo({ top: section.offsetTop + (section.offsetHeight - viewport.offsetHeight) * progress, behavior: scrollBehavior() });
   };
-  const chapter = chapters[chapterIndex];
-  return <section ref={section} className="scroll-story" id="mechanism" aria-label="Explore the AQ-20X, from air to water">
-    <div className="story-stage">
-      <div className="story-topline"><span>THE DESERT MONOLITH</span><span>JAPANESE ENGINEERING · UAE EDITION</span></div>
-      <div className="story-photo" ref={photo} aria-hidden="true"><img src="./images/hero-desert-aq20x.jpg" alt="" /><div className="landing-caption"><span className="eyebrow">A NEW KIND OF OASIS</span><p>The essential,<br /><em>reimagined.</em></p></div></div>
-      <div className="story-chrome" ref={chrome}>
-        <div className={`story-copy ${chapterIndex === 0 ? 'is-arrival' : ''}`} key={chapter.id}>
-          <p className="eyebrow"><span className="red-dash" />{chapter.eyebrow}</p>
-          {chapterIndex === 0 ? <h1>Water, drawn <br />from <em>desert air.</em></h1> : <h1>{chapter.title}</h1>}
-          <p className="story-description">{chapter.description}</p>
-          {chapterIndex === 0 ? <button className="text-link story-start" onClick={() => goToChapter(1)}>EXPLORE THE EXTRAORDINARY <Arrow /></button> : <p className="technical story-detail">{chapter.detail}</p>}
-        </div>
-        <div className="story-visual">
-          <div className="visual-coordinate coordinate-left" aria-hidden="true">25°12′N</div>
-          <div className="scene-host" ref={host} />
-          {fallback && <img className="scene-fallback" src="./images/aq-20x.png" alt="AQ-20X brushed-bronze atmospheric water generator" />}
-          <span className="visual-caption technical">AQ–20X <span>ATMOSPHERIC WATER GENERATOR</span></span>
-          <div className="visual-coordinate coordinate-right" aria-hidden="true">55°16′E</div>
-        </div>
-        <aside className="story-fact" key={`${chapter.id}-fact`}>
-          <span className="technical">{String(chapterIndex).padStart(2, '0')} / 06</span>
-          <div className="fact-rule" />
-          <strong>{chapter.metric}</strong><span className="technical">{chapter.unit}</span><p>{chapter.caption}</p>
-          <span className="technical story-fact-bottom">{chapterIndex === 0 ? 'NO PIPES. NO BOTTLES.' : 'THE ART OF ATMOSPHERIC WATER'}</span>
-        </aside>
-        <div className="scroll-note"><span className="scroll-stem" />{reduced ? 'SCROLL TO DISCOVER' : 'SCROLL TO REVEAL'}<span className="technical">AIR → WATER</span></div>
-      </div>
-      <div className="chapter-navigation">
-        <div className="chapter-progress" ref={progressLine} />
-        <nav aria-label="Mechanism chapters">{chapters.map((item, index) => <button key={item.id} onClick={() => goToChapter(index)} aria-current={chapterIndex === index ? 'step' : undefined} aria-label={`${String(index).padStart(2, '0')} ${item.short}`}><span className="chapter-number">{String(index).padStart(2, '0')}</span><span className="chapter-name">{item.short}</span><span className="chapter-dot" /></button>)}</nav>
-      </div>
-      <a className="skip-experience" href="#collection">SKIP TO COLLECTION <Arrow /></a>
+
+  useEffect(() => {
+    const section = sectionRef.current!, canvas = canvasRef.current!, viewport = viewportRef.current!;
+    const context = canvas.getContext('2d', { alpha: false });
+    if (!context) return;
+    const abort = new AbortController();
+    const frames = new Map<number, ImageBitmap | HTMLImageElement>();
+    const encoded = new Map<number, Blob>();
+    const decoding = new Set<number>();
+    const decodeFailed = new Set<number>();
+    const priority = new Set([0, ...Array.from({ length: 21 }, (_, i) => i * 8), 167]);
+    const poster = posterRef.current!;
+    const overlays = Array.from(viewport.querySelectorAll<HTMLElement>('[data-overlay]'));
+    const callouts = Array.from(viewport.querySelectorAll<HTMLElement>('[data-callout]'));
+    const chapterButtons = Array.from(viewport.querySelectorAll<HTMLButtonElement>('.chapter-rail button'));
+    const counter = viewport.querySelector<HTMLElement>('.frame-counter')!;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let disposed = false, raf = 0, width = 0, height = 0, dpr = 1;
+    let target = 0, current = 0, lastDrawn = -2, loaded = 0, active = true, dirty = true;
+    let lastTime = 0, previousChapter = -1;
+
+    const nearest = (index: number) => {
+      if (frames.has(index)) return index;
+      for (let distance = 1; distance < FRAME_COUNT; distance++) {
+        if (frames.has(index - distance)) return index - distance;
+        if (frames.has(index + distance)) return index + distance;
+      }
+      return -1;
+    };
+
+    const draw = (source: CanvasImageSource, sourceWidth: number, sourceHeight: number, progress: number) => {
+      const mobile = width < 768;
+      const mechanism = fade(progress, .16, .22) * (1 - fade(progress, .54, .62));
+      const desert = fade(progress, .60, .70);
+      const compact = height < 740;
+      const top = mobile ? (compact ? 300 : 345) + mechanism * 85 - desert * (compact ? 204 : 249) : 94;
+      const bottom = mobile ? 56 + desert * (compact ? 205 : 220) : 46;
+      const pictureHeight = Math.max(130, height - top - bottom);
+      // Cover a responsive safe area: preserve the entire monolith, leaving the HUD outside it.
+      const scale = Math.max(width / sourceWidth, pictureHeight / sourceHeight);
+      const drawnWidth = sourceWidth * scale, drawnHeight = sourceHeight * scale;
+      const x = (width - drawnWidth) / 2, y = top + (pictureHeight - drawnHeight) / 2;
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Extend only the edge pixels into the letterbox; no duplicate machine or blank flash.
+      context.filter = 'blur(16px)';
+      context.drawImage(source, 0, 0, sourceWidth, 1, x - 32, -32, drawnWidth + 64, top + 64);
+      context.drawImage(source, 0, sourceHeight - 1, sourceWidth, 1, x - 32, height - bottom - 32, drawnWidth + 64, bottom + 64);
+      context.filter = 'none';
+      context.save(); context.beginPath(); context.rect(0, top, width, pictureHeight); context.clip();
+      context.drawImage(source, x, y, drawnWidth, drawnHeight); context.restore();
+      canvas.dataset.ready = 'true';
+      poster.style.opacity = '0';
+    };
+
+    const show = (element: HTMLElement, opacity: number) => {
+      element.style.opacity = String(opacity);
+      element.style.visibility = opacity < .01 ? 'hidden' : 'visible';
+      element.inert = opacity < .1;
+    };
+
+    const tick = (time: number) => {
+      raf = 0;
+      if (disposed || !active || document.hidden) return;
+      const delta = Math.min(48, time - (lastTime || time - 16.67)); lastTime = time;
+      current = reducedMotion.matches ? target : current + (target - current) * (1 - Math.pow(.86, delta / 16.67));
+      if (Math.abs(target - current) < .00015) current = target;
+      const index = Math.round(current * (FRAME_COUNT - 1));
+      prepareNearby(index);
+      const available = nearest(index);
+      if (dirty || available !== lastDrawn) {
+        const source = frames.get(available);
+        if (source) draw(source, source.width, source.height, current);
+        else if (poster.complete && poster.naturalWidth) draw(poster, poster.naturalWidth, poster.naturalHeight, current);
+        lastDrawn = available; dirty = false;
+      }
+      canvas.dataset.frame = String(available + 1);
+      counter.textContent = `${String(index + 1).padStart(3, '0')} / 168`;
+      show(overlays[0], 1 - fade(current, .14, .18));
+      show(overlays[1], fade(current, .19, .22) * (1 - fade(current, .54, .59)));
+      show(overlays[2], fade(current, .62, .68));
+      callouts.forEach((element, i) => show(element, fade(current, .205 + i * .043, .23 + i * .043) * (1 - fade(current, .54, .59))));
+      viewport.style.setProperty('--progress', String(current));
+      const chapter = current < .19 ? 0 : current < .62 ? 1 : 2;
+      if (chapter !== previousChapter) {
+        chapterButtons.forEach((button, i) => { button.setAttribute('aria-current', i === chapter ? 'step' : 'false'); });
+        previousChapter = chapter;
+      }
+      if (current !== target) raf = requestAnimationFrame(tick);
+    };
+    const wake = () => { if (!raf && !disposed && active && !document.hidden) raf = requestAnimationFrame(tick); };
+    const onScroll = () => {
+      const rect = section.getBoundingClientRect();
+      target = clamp(-rect.top / Math.max(1, section.offsetHeight - height));
+      active = rect.bottom > 0 && rect.top < window.innerHeight;
+      wake();
+    };
+    const resize = () => {
+      width = viewport.clientWidth; height = viewport.clientHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+      dirty = true; onScroll();
+    };
+    const onPoster = () => { dirty = true; wake(); };
+    const onVisibility = () => { lastTime = 0; if (!document.hidden) wake(); };
+    poster.addEventListener('load', onPoster);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
+    reducedMotion.addEventListener('change', wake);
+    const resizeObserver = new ResizeObserver(resize); resizeObserver.observe(viewport);
+    resize(); current = target;
+    // Paint the HTML-preloaded poster before any of the sequence requests finish.
+    if (poster.complete && poster.naturalWidth) draw(poster, poster.naturalWidth, poster.naturalHeight, current);
+
+    const trimCache = () => {
+      const index = Math.round(current * (FRAME_COUNT - 1));
+      const expendable = [...frames.keys()].filter(key => !priority.has(key)).sort((a, b) => Math.abs(b - index) - Math.abs(a - index));
+      while (frames.size > 48 && expendable.length) {
+        const key = expendable.shift()!, source = frames.get(key)!;
+        if ('close' in source) source.close();
+        frames.delete(key);
+      }
+      canvas.dataset.decoded = String(frames.size);
+    };
+    const decodeFrame = async (index: number) => {
+      const blob = encoded.get(index);
+      if (!blob || disposed || frames.has(index) || decoding.has(index) || decodeFailed.has(index)) return;
+      decoding.add(index);
+      try {
+        let source: ImageBitmap | HTMLImageElement;
+        if ('createImageBitmap' in window) {
+          // A bounded native-resolution cache avoids retaining 600+ MB of decoded desktop frames.
+          source = await createImageBitmap(blob, { resizeWidth: width < 768 ? 720 : 1280, resizeQuality: 'high' });
+        } else {
+          const image = new Image(), url = URL.createObjectURL(blob); image.src = url;
+          try { await image.decode(); source = image; } finally { URL.revokeObjectURL(url); }
+        }
+        if (disposed) { if ('close' in source) source.close(); return; }
+        frames.set(index, source); trimCache();
+        dirty = true; wake();
+      } catch { decodeFailed.add(index); }
+      finally { decoding.delete(index); }
+    };
+    const prepareNearby = (index: number) => {
+      const direction = target >= current ? 1 : -1;
+      const queue = [index];
+      for (let distance = 1; distance <= 12; distance++) queue.push(index + distance * direction, index - distance * direction);
+      for (const key of queue) {
+        if (decoding.size >= 4) break;
+        if (encoded.has(key) && !frames.has(key) && !decoding.has(key) && !decodeFailed.has(key)) void decodeFrame(key);
+      }
+    };
+    const loadFrame = async (index: number) => {
+      try {
+        const response = await fetch(media(`frames/frame_${String(index + 1).padStart(3, '0')}.webp`), { signal: abort.signal });
+        if (!response.ok) throw new Error('Frame unavailable');
+        const blob = await response.blob();
+        if (disposed) return;
+        encoded.set(index, blob); loaded++;
+        if (loadingRef.current) { loadingRef.current.style.setProperty('--loaded', String(loaded / FRAME_COUNT)); loadingRef.current.setAttribute('aria-label', `${loaded} of 168 frames loaded`); }
+        if (priority.has(index)) await decodeFrame(index);
+        prepareNearby(Math.round(current * (FRAME_COUNT - 1)));
+      } catch { /* Keep the last decoded frame or poster visible on an interrupted connection. */ }
+    };
+    const batches = async (queue: number[]) => {
+      for (let start = 0; start < queue.length && !disposed; start += 4) {
+        await Promise.all(queue.slice(start, start + 4).map(loadFrame));
+        await new Promise(resolve => setTimeout(resolve, 16));
+      }
+    };
+    const preload = async () => {
+      await batches([...priority]);
+      if (!disposed && loadingRef.current) loadingRef.current.dataset.complete = 'true';
+      await batches(Array.from({ length: FRAME_COUNT }, (_, i) => i).filter(i => !encoded.has(i)));
+      // Retry failures once; a missing frame never clears the canvas.
+      if (!disposed && encoded.size < FRAME_COUNT) await batches(Array.from({ length: FRAME_COUNT }, (_, i) => i).filter(i => !encoded.has(i)));
+      if (!disposed) canvas.dataset.loaded = String(encoded.size);
+    };
+    void preload();
+    return () => {
+      disposed = true; abort.abort(); cancelAnimationFrame(raf); resizeObserver.disconnect();
+      window.removeEventListener('scroll', onScroll); document.removeEventListener('visibilitychange', onVisibility);
+      reducedMotion.removeEventListener('change', wake); poster.removeEventListener('load', onPoster);
+      frames.forEach(source => { if ('close' in source) source.close(); }); frames.clear(); encoded.clear();
+    };
+  }, []);
+
+  return <section className="scroll-story" ref={sectionRef} id="arrival" aria-label="The AQ-20X atmospheric water story">
+    <span className="story-anchor mechanism-anchor" id="mechanism" /><span className="story-anchor desert-anchor" id="desert" />
+    <div className="story-viewport" ref={viewportRef}>
+      <img ref={posterRef} className="story-poster" src={media('poster.webp')} alt="Seamless brushed-bronze AQUAM monolith, standing on warm stone" fetchPriority="high" />
+      <canvas ref={canvasRef} className="story-canvas" aria-label="Scroll to open the bronze monolith, reveal its five water purification stages and arrive in the Arabian dunes" role="img" />
+      <div className="arrival-copy story-overlay" data-overlay="arrival"><p className="eyebrow">TOKYO ATMOSPHERIC ENGINEERING<br className="desktop-break" /> <span>·</span> UAE FLAGSHIP</p><h1>Water from<br />thin air.</h1><p className="hero-description">Seamless brushed-bronze monolith. Up to 20 liters of chilled, mineralized drinking water every day—no plumbing required.</p><div className="hero-actions"><a className="button button-dark" href="#collection">Explore Collection <Arrow diagonal /></a><button className="text-link" onClick={() => jump(.3)}>Scroll to Open <span aria-hidden="true">↓</span></button></div><div className="hero-spec technical"><span>20 L / DAY</span><span>4–10°C</span><span>NO PIPES</span></div></div>
+      <div className="mechanism-overlay story-overlay" data-overlay="mechanism"><div className="mechanism-heading"><p className="eyebrow">02 / BENEATH THE BRONZE</p><h2>Pure by design.</h2><p>Five stages. One extraordinary glass.</p></div><div className="callout-grid">{stages.map(([number, title, detail], i) => <article key={number} className={`stage-callout callout-${i + 1}`} data-callout={number}><span className="stage-index technical">{number}</span><div><h3>{title}</h3><p>{detail}</p></div></article>)}</div></div>
+      <div className="desert-copy story-overlay" data-overlay="desert"><p className="eyebrow">03 / A NEW HORIZON</p><h2>From Tokyo studio<br />to Arabian dunes.</h2><p>Engineered for coastal UAE humidity—delivering pure chilled water with zero pipes and zero plastic.</p><a className="text-link" href="#ritual">A closer look <Arrow diagonal /></a></div>
+      <nav className="chapter-rail" aria-label="Story chapters"><div className="rail-track"><span /></div>{[['01', 'Arrival', 0], ['02', 'Mechanism', .46], ['03', 'Desert', .87]].map(([number, label, progress]) => <button key={number} onClick={() => jump(Number(progress))} aria-label={`Go to ${label} chapter`} aria-current={number === '01' ? 'step' : undefined}><span className="technical">{number}</span><span className="rail-label">{label}</span></button>)}</nav>
+      <div className="story-bottom technical"><span>AQ-20X <span className="bottom-divider">/</span> THE ATMOSPHERIC MONOLITH</span><span className="frame-counter">001 / 168</span><span className="story-location">TOKYO → UAE <span className="status-dot" /></span></div>
+      <div ref={loadingRef} className="frame-loading" role="img" aria-label="Loading cinematic frames"><span /><small className="technical">LOADING SEQUENCE</small></div>
     </div>
   </section>;
 }

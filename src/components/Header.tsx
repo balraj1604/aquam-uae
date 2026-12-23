@@ -1,12 +1,11 @@
 import { useState } from 'react';
-export function Header({ count, onBag }: { count: number; onBag: () => void }) {
-  const [menu, setMenu] = useState(false);
+import { formatAED } from '../data/products';
+const links = [['Mechanism', '#mechanism'], ['Desert', '#desert'], ['Collection', '#collection'], ['Performance', '#performance'], ['Proof', '#proof']];
+export function Header({ count, deposit, onBag }: { count: number; deposit: number; onBag: () => void }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   return <header className="site-header">
-    <a className="wordmark" href="#" aria-label="AQUAM home" onClick={() => setMenu(false)}>AQUAM<span>AIR DRIP WATER</span></a>
-    <button className="menu-toggle" aria-expanded={menu} aria-controls="main-navigation" onClick={() => setMenu(!menu)}>{menu ? 'CLOSE' : 'MENU'}</button>
-    <nav id="main-navigation" className={menu ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation" onKeyDown={event => { if (event.key === 'Escape') setMenu(false); }}>
-      {[['Collection', '#collection'], ['The water', '#water'], ['Hospitality', '#hospitality'], ['Our story', '#heritage']].map(([name, href]) => <a key={href} href={href} onClick={() => setMenu(false)}>{name}</a>)}
-    </nav>
-    <div className="header-right"><span className="region">UAE / AED</span><button className="bag-button" onClick={() => { setMenu(false); onBag(); }} aria-label={`Open reservation bag, ${count} ${count === 1 ? 'unit' : 'units'}`}>BAG <span>({count})</span></button></div>
+    <a className="wordmark" href="#arrival" aria-label="AQUAM UAE home">AQUAM<span className="country-tag technical">UAE</span></a>
+    <nav className={`main-nav ${menuOpen ? 'is-open' : ''}`} id="main-navigation" aria-label="Main navigation">{links.map(([label, href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>)}</nav>
+    <div className="nav-actions"><button className="menu-toggle" aria-expanded={menuOpen} aria-controls="main-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button><button className="reserve-pill" onClick={() => { setMenuOpen(false); onBag(); }}>Reserve <span className="technical">({count})</span>{count > 0 && <span className="nav-deposit technical">{formatAED(deposit)}</span>}<span aria-hidden="true">↗</span></button></div>
   </header>;
 }
