@@ -25,8 +25,8 @@ try {
   assert.equal(bagTotal([{...bronze, addons:[], quantity:1}]), 28900);
   assert.equal(depositFor(29750), 7437.5);
   for (const product of products) assert.ok(existsSync(path.join(root, 'public', product.image.replace('/aquam-uae/', ''))), product.image);
-  const frames = Array.from({length:168}, (_,i) => `frame_${String(i+1).padStart(3,'0')}.webp`);
-  assert.equal(readdirSync(path.join(root,'public/media/frames')).filter(f=>f.endsWith('.webp')).length,168);
+  const frames = Array.from({length:168}, (_,i) => `frame-${String(i+1).padStart(4,'0')}.webp`);
+  assert.equal(readdirSync(path.join(root,'public/media/frames')).filter(f=>/^frame-\d{4}\.webp$/.test(f)).length,168);
   for (const frame of frames) assert.ok(existsSync(path.join(root,'public/media/frames',frame)),frame);
   assert.ok(!existsSync(path.join(root,'public/images')));
   const pkg = JSON.parse(readFileSync(path.join(root,'package.json'),'utf8'));
