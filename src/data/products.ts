@@ -1,21 +1,121 @@
 import { media } from '../lib/media';
 
+// Specifications supplied for the AQUAM UAE executive review, 23 December 2026.
+// Source: user-approved six-SKU specification list in session
+// 01a2a3fb-88b8-7e92-ad9a-c7dd27814497. AQ-200 weight remains provisional.
+// Never infer an unstated specification from another SKU.
+export const ENGINEERING_CONFIRMATION = 'Confirmed on engineering spec sheet';
+export const waterQuality = "Verified against Japan’s 51 tap-water quality criteria";
+export const patent = 'Japan Patent No. 7525218';
+export const filtrationStages = [
+  { title: 'HEPA + Activated Carbon Air Intake', detail: 'Air intake filtration through HEPA and activated carbon.' },
+  { title: 'Atmospheric Evaporator/Condenser', detail: 'Atmospheric moisture is condensed into water.' },
+  { title: '3-Stage Water Filtration', detail: 'Sediment, UF Hollow-Fiber and Post-Carbon filtration.' },
+  { title: 'Japanese Natural-Stone Bio-Mineral Filter', detail: 'Natural-stone bio-mineral filtration.' },
+  { title: 'Patented UV-C Continuous Circulation Tank', detail: `Continuous UV-C circulation. ${patent}.` },
+] as const;
+
 export type Spec = readonly [string, string];
 export interface Product {
-  id: string; name: string; finish: string; use: string; output: number;
-  price: number | null; image: string; dimensions: string; power: string;
-  description: string; specs: Spec[];
+  id: string; name: string; finish: string; cardDetail: string; use: string; output: number;
+  price: number | null; image: string; dailyYield: string; chilled: string; dimensions: string;
+  weight: string; tank: string; supply: string; power: string; sound: string; autoPause: string;
+  people: string; description: string; specs: Spec[];
 }
+
+function defineProduct(product: Omit<Product, 'specs'>, extraSpecs: Spec[] = []): Product {
+  return { ...product, specs: [
+    ['Daily yield', product.dailyYield], ['Chilled water', product.chilled],
+    ['Dimensions (W × D × H)', product.dimensions], ['Weight', product.weight],
+    ['Internal tank', product.tank], ['Power supply', product.supply],
+    ['Power consumption', product.power], ['Operating sound', product.sound],
+    ['Finish', product.finish], ['Climate auto-pause', product.autoPause],
+    ...extraSpecs,
+    ['Ideal use', product.use], ['People served', `${product.people} people/day`],
+    ['500 ml bottle equivalent', `~${(product.output * 2).toLocaleString('en')} bottles/day`],
+    ['Filtration & sterilization', '5-stage air-to-glass system'],
+    ['UV-C circulation', patent], ['Water quality', waterQuality],
+  ] };
+}
+
+const residentialClimate = 'Auto-pause below 10°C / 35% RH';
+const residentialPower = '35 W (eco standby) – 360–520 W (generation & cooling)';
+const residentialSupply = 'UAE 230V / 50Hz Single Phase export build (Japan domestic 100V)';
+
 export const products: Product[] = [
-  { id: 'aq-20x', name: 'AQ-20X', finish: 'Seamless Brushed Bronze', use: 'Private residences', output: 20, price: 28900, image: media('products/aq20x.webp'), dimensions: 'W485 × D390 × H1035 mm', power: '35–520W', description: 'A seamless brushed-bronze monolith. Tokyo precision, a sculptural gooseneck and chilled mineral water, quietly integrated into the rhythm of home.', specs: [['Daily yield', 'Up to 20 L/day'], ['Dimensions (W × D × H)', '485 × 390 × 1035 mm'], ['Weight', '70 kg'], ['Power consumption', '35–520 W'], ['Chilled water', '4–10°C'], ['Internal tank', '9 L · UV-C circulation'], ['Operating sound', '<50 dB'], ['Intake', 'HEPA + activated carbon'], ['Water filtration', 'Sediment · UF hollow-fiber · post-carbon'], ['Mineralization', 'Natural-stone bio-mineral chamber'], ['UV-C system', 'Japan Patent No. 7525218'], ['Quality verification', "Japan’s 51 tap-water standards"], ['Export configuration', 'UAE 230 V / 50 Hz'], ['Water connection', 'No plumbing required']] },
-  { id: 'aq-20xr', name: 'AQ-20XR', finish: 'Architectural White', use: 'Homes & private offices', output: 20, price: 21900, image: media('products/aq20xr.webp'), dimensions: 'W455 × D333 × H923 mm', power: '35–520W', description: 'Atmospheric water, distilled to its essentials. A compact architectural white profile for considered homes and private workspaces.', specs: [['Daily yield', 'Up to 20 L/day'], ['Dimensions (W × D × H)', '455 × 333 × 923 mm'], ['Weight', '50 kg'], ['Power consumption', '35–520 W'], ['Finish', 'Architectural white'], ['Export configuration', 'UAE 230 V / 50 Hz'], ['Water connection', 'No plumbing required']] },
-  { id: 'aq-80', name: 'AQ-80', finish: 'Commercial Monolith', use: 'Commercial Office & Villa', output: 80, price: 89000, image: media('products/aq80.webp'), dimensions: 'Dimensions on specification', power: 'Power on specification', description: 'A generous supply for shared spaces. An architectural commercial monolith for offices, villas and the everyday art of welcoming.', specs: [['Daily yield', 'Up to 80 L/day'], ['Application', 'Commercial office & villa'], ['Format', 'Commercial monolith'], ['Dimensions / weight', 'Confirmed with technical specification'], ['Power consumption', 'Confirmed with technical specification'], ['UAE electrical configuration', '230 V / 50 Hz export · confirm at survey'], ['Installation', 'Ventilated location · site assessment']] },
-  { id: 'aq-60v', name: 'AQ-60V', finish: '27″ Digital Signage Dispenser', use: 'Public Venues & Lobbies', output: 60, price: 135000, image: media('products/aq60v.webp'), dimensions: '27″ integrated display', power: 'Power on specification', description: 'A considered public touchpoint. Atmospheric drinking water meets a 27-inch digital display, made for lobbies, venues and places of connection.', specs: [['Daily yield', 'Up to 60 L/day'], ['Digital signage', '27-inch integrated display'], ['Application', 'Public venues & lobbies'], ['Reference deployment', '12 units · Tokyo 2025 World Athletics'], ['Dimensions / weight', 'Confirmed with technical specification'], ['Power consumption', 'Confirmed with technical specification'], ['UAE electrical configuration', '230 V / 50 Hz export · confirm at survey']] },
-  { id: 'aq-200', name: 'AQ-200', finish: 'Hospitality & Estates', use: 'High-Output Commercial', output: 200, price: 229000, image: media('products/aq200.webp'), dimensions: 'Dimensions on specification', power: 'Power on specification', description: 'Water at the scale of your ambition. High-output atmospheric engineering for exceptional hospitality, expansive estates and shared daily demand.', specs: [['Daily yield', 'Up to 200 L/day'], ['Application', 'Hospitality & estates'], ['System', 'High-output commercial'], ['Dimensions / weight', 'Confirmed with technical specification'], ['Power consumption / phase', 'Confirmed at electrical site assessment'], ['UAE export configuration', '230 V / 50 Hz · final design at survey'], ['Installation', 'Site & electrical assessment required']] },
-  { id: 'aq-1000', name: 'AQ-1000', finish: 'Industrial & Resort Micro-Utility', use: 'Infrastructure scale', output: 1000, price: null, image: media('products/aq1000.webp'), dimensions: 'Bespoke site configuration', power: 'Engineered to demand', description: 'An independent water source at infrastructure scale. A bespoke micro-utility specified around your resort, industrial site or remote destination.', specs: [['Daily yield', 'Up to 1,000 L/day'], ['Application', 'Industrial & resort micro-utility'], ['Dimensions / weight', 'Specified for your site'], ['Electrical design', 'Site-specific export configuration'], ['Installation', 'Engineering study & site survey'], ['Pricing', 'Custom quote']] },
+  defineProduct({
+    id: 'aq-20x', name: 'AQ-20X', output: 20, price: 28900, image: media('products/aq20x.webp'),
+    cardDetail: 'Brushed bronze · Chrome gooseneck',
+    finish: 'Seamless architectural brushed-bronze melamine monolith, matte-black cap, chrome gooseneck',
+    use: 'Private villas, luxury residences & executive suites', people: '~10–25',
+    description: 'A seamless brushed-bronze melamine monolith with a matte-black cap and chrome gooseneck. Up to 20 liters a day for private residences and executive suites, with a 9-liter tank and continuous UV-C circulation.',
+    dailyYield: 'Up to 20 L/day (at 27°C / 70% RH)', chilled: '4–10°C',
+    dimensions: 'W485 × D390 × H1035 mm (H1335 mm incl. gooseneck faucet)', weight: '70 kg',
+    tank: '9 L (continuous UV-C circulation)', supply: residentialSupply, power: residentialPower,
+    sound: '<50 dB (reduced from 65 dB)', autoPause: residentialClimate,
+  }),
+  defineProduct({
+    id: 'aq-20xr', name: 'AQ-20XR', output: 20, price: 21900, image: media('products/aq20xr.webp'),
+    cardDetail: 'Compact architectural white', finish: 'Compact matte architectural white enclosure',
+    use: 'Apartments, private offices & boutique studios', people: '~10–25',
+    description: 'Up to 20 liters a day in a compact matte architectural white enclosure. Chilled water and continuous UV-C circulation for apartments, private offices and boutique studios.',
+    dailyYield: 'Up to 20 L/day (at 27°C / 70% RH)', chilled: '4–10°C',
+    dimensions: 'W455 × D333 × H923 mm', weight: '50 kg',
+    tank: ENGINEERING_CONFIRMATION,
+    supply: residentialSupply, power: residentialPower, sound: ENGINEERING_CONFIRMATION, autoPause: residentialClimate,
+  }),
+  defineProduct({
+    id: 'aq-80', name: 'AQ-80', output: 80, price: 89000, image: media('products/aq80.webp'),
+    cardDetail: 'Commercial monolith · Recessed dispensing bay',
+    finish: 'Commercial architectural monolith with recessed dispensing bay',
+    use: 'Corporate offices, large estates & private clinics', people: '~40–80',
+    description: 'A commercial architectural monolith with a recessed dispensing bay. Up to 80 liters of water a day for corporate offices, large estates and private clinics.',
+    dailyYield: 'Up to 80 L/day', chilled: '4–10°C', dimensions: ENGINEERING_CONFIRMATION,
+    weight: ENGINEERING_CONFIRMATION, tank: ENGINEERING_CONFIRMATION,
+    supply: 'UAE 230V / 50Hz export build (confirmed at site survey)',
+    power: ENGINEERING_CONFIRMATION, sound: ENGINEERING_CONFIRMATION, autoPause: ENGINEERING_CONFIRMATION,
+  }),
+  defineProduct({
+    id: 'aq-60v', name: 'AQ-60V', output: 60, price: 135000, image: media('products/aq60v.webp'),
+    cardDetail: '27-inch vertical digital signage', finish: ENGINEERING_CONFIRMATION,
+    use: 'Commercial towers, hotel lobbies, venues & campuses', people: '~30–60',
+    description: 'Atmospheric drinking water with an integrated 27-inch vertical LCD display. A public touchpoint for towers, hotel lobbies, venues and campuses; 12 units deployed at Tokyo 2025 World Athletics.',
+    dailyYield: 'Up to 60 L/day (at 30°C / 80% RH)', chilled: '4–10°C',
+    dimensions: 'W740 × D660 × H1790 mm', weight: '165 kg', tank: '35 L',
+    supply: '100V–220/230V Single Phase (UAE export ready)',
+    power: '70–150 W (eco standby) – 870 W (generation & cooling)',
+    sound: ENGINEERING_CONFIRMATION, autoPause: ENGINEERING_CONFIRMATION,
+  }, [
+    ['Integrated signage', '27-inch vertical LCD display (W336 × H597 mm)'],
+    ['Smart telemetry', 'IoT monitoring (2026 release) — live output, storage, usage, CO₂ reduction & remote diagnostics'],
+    ['Proven deployment', '12 units deployed at Tokyo 2025 World Athletics'],
+  ]),
+  defineProduct({
+    id: 'aq-200', name: 'AQ-200', output: 200, price: 229000, image: media('products/aq200.webp'),
+    cardDetail: 'Bronze & graphite · Commercial steel cabinet',
+    finish: 'Heavy-duty commercial bronze-and-graphite steel cabinet',
+    use: 'Luxury resorts, hospitals, estates & disaster-resilience hubs', people: '~100–200+',
+    description: 'Up to 200 liters a day in a heavy-duty bronze-and-graphite steel cabinet. Designed for luxury resorts, hospitals, estates and disaster-resilience hubs, with 46 liters of total tank capacity.',
+    dailyYield: 'Up to 200 L/day (at 27°C / 60% RH)', chilled: '4–10°C',
+    dimensions: 'W1450 × D830 × H1945 mm', weight: '600 kg (provisional)',
+    tank: '46 L total (16 L chilled tank + 30 L storage tank)',
+    supply: 'UAE 400V 3-Phase export build (Japan domestic 200V 3-phase)', power: '5.7 kW rated input',
+    sound: ENGINEERING_CONFIRMATION, autoPause: ENGINEERING_CONFIRMATION,
+  }),
+  defineProduct({
+    id: 'aq-1000', name: 'AQ-1000', output: 1000, price: null, image: media('products/aq1000.webp'),
+    cardDetail: 'Industrial & resort-scale water plant', finish: 'Industrial / resort-scale atmospheric water plant',
+    use: 'Island resorts, off-grid eco-retreats & master communities', people: '~500–1,000+',
+    description: 'Atmospheric water at resort and community scale. Up to 1,000 liters a day with custom UAE 400V 3-Phase / solar-renewable off-grid integration, specified by custom quote.',
+    dailyYield: 'Up to 1,000 L/day', chilled: ENGINEERING_CONFIRMATION, dimensions: ENGINEERING_CONFIRMATION,
+    weight: ENGINEERING_CONFIRMATION, tank: ENGINEERING_CONFIRMATION,
+    supply: 'Custom UAE 400V 3-Phase / solar-renewable off-grid integration', power: ENGINEERING_CONFIRMATION,
+    sound: ENGINEERING_CONFIRMATION, autoPause: ENGINEERING_CONFIRMATION,
+  }),
 ];
+
 export const addons = [
-  { id: 'filters', name: 'Annual Filter Kit', price: 850, detail: 'One replacement kit per unit' },
+  { id: 'filters', name: 'Annual Filter Kit', price: 850, detail: 'Annual replacement · AED 850/yr per unit' },
   { id: 'warranty', name: '5-Year UAE Warranty', price: 2400, detail: 'Five-year cover per unit' },
 ] as const;
 export type AddonId = typeof addons[number]['id'];
