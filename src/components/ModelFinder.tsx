@@ -20,7 +20,8 @@ export function ModelFinder({
   const result = recommendModel(demand, placement, power),
     product = products.find((p) => p.id === result.id)!;
   return (
-    <div className="model-finder" aria-labelledby="finder-title">
+    <details className="model-finder">
+      <summary className="text-link">Model Finder <span aria-hidden="true">↗</span></summary>
       <div className="section-heading">
         <div>
           <p className="eyebrow">THREE QUICK CHOICES</p>
@@ -88,10 +89,10 @@ export function ModelFinder({
         </div>
         <div className="button-row">
           <button
-            className="button button-outline"
+            className="text-link"
             onClick={() => onSelect(product, 1)}
           >
-            Open Datasheet
+            Full Specs
           </button>
           <button
             className="button button-dark"
@@ -106,6 +107,6 @@ export function ModelFinder({
         300 L). Drinking demand only. Recommendations can require multiple
         units; Reserve adds one unit for review.
       </p>
-    </div>
+    </details>
   );
 }

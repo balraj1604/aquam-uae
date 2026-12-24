@@ -38,7 +38,7 @@ export function Collection({
     >
       <div className="section-heading">
         <div>
-          <p className="eyebrow">04 / THE COLLECTION</p>
+          <p className="eyebrow">03 / THE COLLECTION</p>
           <h2 id="collection-title">
             Six systems.
             <br />
@@ -51,60 +51,30 @@ export function Collection({
           Indoor output is lower.
         </p>
       </div>
-      <ModelFinder onSelect={onSelect} onReserve={onReserve} />
       <div className="product-grid">
         {products.map((p) => (
           <article className="product-card" key={p.id}>
-            <button
-              className="product-image"
-              onClick={() => onSelect(p, 0)}
-              aria-label={`Explore ${p.name} overview`}
-            >
+            <button className="product-image" onClick={() => onSelect(p, 0)} aria-label={`Explore ${p.name} overview`}>
               <ProductVisual product={p} />
             </button>
-            <div className="product-heading">
-              <h3>{p.name}</h3>
-              <span className="technical">
-                {p.price === null ? "Custom Quote" : formatAED(p.price)}
-              </span>
+            <h3>{p.name}</h3>
+            <p className="product-yield">
+              Up to {p.output.toLocaleString("en-AE")} L/day
+              {p.typicalOutput !== null ? ` · ~${p.typicalOutput} L indoor` : " · Site-dependent yield"}
+            </p>
+            <p className="product-price">{p.price === null ? "Price on proposal" : formatAED(p.price)}</p>
+            <div className="product-links">
+              <a className="text-link" href={media(p.datasheet)} download>Datasheet PDF<span className="sr-only"> · {p.name}</span></a>
+              <button className="text-link" onClick={() => onSelect(p, 1)} aria-label={`Full Specs for ${p.name}`}>Full Specs</button>
             </div>
-            <p className="product-finish">{p.cardDetail}</p>
-            <p>{p.use}</p>
-            <div className="yield-pair">
-              <p>{p.dailyYield}</p>
-              <p>{typicalYield(p)}</p>
-            </div>
-            {p.concept && <p className="concept-tag">{p.concept}</p>}
-            <a
-              className="text-link pdf-link"
-              href={media(p.datasheet)}
-              download
-            >
-              Download PDF ↓<span className="sr-only"> · {p.name}</span>
-            </a>
-            <div className="product-actions">
-              <button
-                className="button button-outline"
-                onClick={() => onSelect(p, 1)}
-                aria-label={`Full Datasheet for ${p.name}`}
-              >
-                Full Datasheet
-              </button>
-              <button
-                className="button button-dark"
-                onClick={() => (p.price === null ? onQuote() : onReserve(p))}
-                aria-label={
-                  p.price === null
-                    ? "Request AQ-1000 Proposal"
-                    : `Reserve ${p.name}`
-                }
-              >
-                {p.price === null ? "Request Proposal" : "Reserve"}
-              </button>
-            </div>
+            <button className="button button-dark" onClick={() => p.price === null ? onQuote() : onReserve(p)} aria-label={p.price === null ? "Request AQ-1000 Proposal" : `Reserve ${p.name}`}>
+              {p.price === null ? "Request Proposal" : "Reserve"}
+            </button>
           </article>
         ))}
       </div>
+      <p className="gallery-note small-note">Maximum yields are at rated test conditions; documented indoor yields are at 25°C / 50% RH. UAE concept finishes and sculptural studies are illustrative; official Japan finishes and project configurations are detailed in Full Specs.</p>
+      <ModelFinder onSelect={onSelect} onReserve={onReserve} />
       <div className="model-comparison">
         <div className="section-heading">
           <h3 id="compare-title">Compare All 6 Models</h3>

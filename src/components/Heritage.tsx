@@ -46,7 +46,7 @@ export function Heritage() {
       <div className="section-heading">
         <div>
           <p className="eyebrow">
-            07 / FROM TOKYO · <span lang="ja">東京発</span>
+            06 / TOKYO · EST. 2019 · <span lang="ja">東京発</span>
           </p>
           <h2 id="heritage-title">
             <span lang="ja">全ての人にきれいな水を</span>

@@ -113,7 +113,7 @@ export function FaqSection() {
     <section id="faq" className="faq section-shell" aria-labelledby="faq-title">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">08 / QUESTIONS & ANSWERS</p>
+          <p className="eyebrow">QUESTIONS & ANSWERS</p>
           <h2 id="faq-title">Before you reserve.</h2>
         </div>
         <a

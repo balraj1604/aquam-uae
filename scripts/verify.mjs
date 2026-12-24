@@ -225,11 +225,14 @@ try {
     const [hi, lo] = [luminance(a), luminance(b)].sort((a, b) => b - a);
     return (hi + 0.05) / (lo + 0.05);
   };
-  for (const bg of ["F4F1EC", "EAE4DA"])
-    for (const fg of ["151311", "62574C"])
+  for (const bg of ["F4F1EC", "EAE4DA", "F6F3EE", "ECE6DC"])
+    for (const fg of ["151311", "171513", "62574C"])
       assert.ok(contrast(bg, fg) >= 4.5, `${bg}/${fg} ${contrast(bg, fg)}`);
   for (const fg of ["F4F1EC", "CFC4B6"])
     assert.ok(contrast("151311", fg) >= 4.5);
+  for (const bg of ["34383C", "232629", "121110"])
+    for (const fg of ["F6F3EE", "D0CECA", "CFC4B6"])
+      assert.ok(contrast(bg, fg) >= 4.5, `${bg}/${fg} ${contrast(bg, fg)}`);
   assert.ok(contrast("F4F1EC", "756655") >= 3);
   assert.ok(contrast("151311", "A89885") >= 3);
   const html = read("dist/index.html");
@@ -290,7 +293,13 @@ try {
   }
   assert.deepEqual(warnings, [], "React must render without warnings");
   assert.equal((markup.match(/class="product-card"/g) || []).length, 6);
-  assert.equal((markup.match(/<summary/g) || []).length, 22);
+  assert.equal((markup.match(/<summary/g) || []).length, 23);
+  const faqMarkup = markup.slice(markup.indexOf('<section id="faq"'), markup.indexOf('<section class="closing'));
+  assert.equal((faqMarkup.match(/<summary/g) || []).length, 20, "All 20 verified FAQs remain");
+  const sectionOrder = [...markup.matchAll(/<section[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(sectionOrder, ["arrival", "spaces", "collection", "water-quality", "impact", "heritage", "ownership", "faq", "concierge"]);
+  assert.equal((markup.match(/type="range"/g) || []).length, 1);
+  assert.ok(!markup.includes("<select"), "Open calculator controls use pills");
   const chapters = [...markup.matchAll(/class="eyebrow">(0[1-9]) \/ /g)].map(
     (m) => m[1],
   );
@@ -301,9 +310,6 @@ try {
     "04",
     "05",
     "06",
-    "07",
-    "08",
-    "09",
   ]);
   for (const p of products) assert.ok(markup.includes(`./${p.datasheet}`));
   window.matchMedia = () => ({ matches: true });
@@ -311,7 +317,7 @@ try {
   assert.ok(reduced.includes("reduced-story"));
   assert.ok(!reduced.includes("<canvas"));
   console.log(
-    "PASS: six-model facts/pricing/PDFs, relative deployment paths, reservation arithmetic, cost/bonus/payback edge cases, model suitability, mock form success/failure, fonts, contrast, prohibited content, 168 animation assets, warning-free React rendering, 20 FAQs, nine chapters and reduced-motion markup.",
+    "PASS: six-model facts/pricing/PDFs, relative deployment paths, reservation arithmetic, cost/bonus/payback edge cases, model suitability, mock form success/failure, fonts, contrast, prohibited content, 168 animation assets, warning-free React rendering, 20 FAQs, six editorial chapters, ordered sections, pill controls and reduced-motion markup.",
   );
 } finally {
   rmSync(temporary, { recursive: true, force: true });

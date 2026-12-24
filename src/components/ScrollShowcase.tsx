@@ -196,7 +196,7 @@ export function ScrollShowcase() {
         const area = height - top;
         const scale = Math.max(width / sw, area / sh);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.fillStyle = "#EAE4DA";
+        ctx.fillStyle = "#ECE6DC";
         ctx.fillRect(0, 0, width, height);
         ctx.drawImage(
           source,
@@ -302,25 +302,12 @@ export function ScrollShowcase() {
         )}
         <div className="arrival-copy story-overlay" data-overlay="arrival">
           <p className="eyebrow">01 / AIR TO WATER · AQUAM UAE</p>
-          <h1>
-            Water from
-            <br />
-            thin air.
-          </h1>
+          <h1>Pure water,<br />drawn from UAE air.</h1>
           <p className="hero-spec">
-            Up to 22 L/day · chilled 4–10°C · no plumbing, no bottles
-          </p>
-          <p className="small-note">
-            ~12 L/day in typical indoor AC. UAE brushed-bronze concept finish;
-            Japan edition has wood panels.
+            Japanese engineering. A new source of independence.
           </p>
           <div className="hero-actions">
-            <a className="button button-dark" href="#collection">
-              Explore Collection
-            </a>
-            <a className="text-link" href="#concierge">
-              Speak to Concierge ↗
-            </a>
+            <a className="button button-glass" href="#collection">Discover</a>
           </div>
         </div>
         <div className="mechanism-copy story-overlay" data-overlay="mechanism">

@@ -33,7 +33,7 @@ export function OwnershipAndBcp() {
     >
       <div className="section-heading">
         <div>
-          <p className="eyebrow">06 / OWNERSHIP & UAE READINESS</p>
+          <p className="eyebrow">OWNERSHIP & UAE READINESS</p>
           <h2 id="ownership-title">Built into your routine.</h2>
         </div>
         <p className="heading-aside">

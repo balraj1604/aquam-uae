@@ -1,21 +1,17 @@
 import { useState } from "react";
-import { ConciergeLinks } from "./ConciergeLinks";
 const links = [
-  ["Technology", "#water-quality"],
-  ["Spaces", "#spaces"],
   ["Collection", "#collection"],
-  ["Impact & ROI", "#impact"],
+  ["Purity", "#water-quality"],
+  ["Impact", "#impact"],
   ["Heritage", "#heritage"],
   ["FAQ", "#faq"],
 ];
 export function Header({
   count,
   onBag,
-  onInquiry,
 }: {
   count: number;
   onBag: () => void;
-  onInquiry: () => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -38,13 +34,6 @@ export function Header({
         ))}
       </nav>
       <div className="nav-actions">
-        <ConciergeLinks
-          compact
-          onInquiry={() => {
-            setOpen(false);
-            onInquiry();
-          }}
-        />
         <button
           className="menu-toggle"
           aria-expanded={open}

@@ -166,11 +166,11 @@ export function SpecificationModal({
       </div>
       <footer className="spec-purchase">
         <a
-          className="button button-outline"
+          className="text-link"
           href={media(product.datasheet)}
           download
         >
-          Download Spec Sheet (PDF)
+          Datasheet PDF
         </a>
         <button
           className="button button-dark"

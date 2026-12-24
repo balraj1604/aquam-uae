@@ -145,28 +145,26 @@ export default function App() {
       <Header
         count={items.reduce((sum, item) => sum + item.quantity, 0)}
         onBag={() => setBagOpen(true)}
-        onInquiry={inquiry}
       />
       <main>
         <ScrollShowcase />
-        <WaterQuality />
         <Spaces />
         <Collection onSelect={select} onReserve={add} onQuote={quote} />
+        <WaterQuality />
         <Impact />
-        <OwnershipAndBcp />
         <Heritage />
+        <OwnershipAndBcp />
         <FaqSection />
         <section className="closing section-shell" id="concierge">
-          <p className="eyebrow">09 / AQUAM UAE CONCIERGE</p>
-          <h2>Specify your water source.</h2>
+          <p className="eyebrow">AQUAM UAE / PRIVATE CONSULTATION</p>
+          <h2>A quieter way to water.</h2>
           <p>
             Share your daily demand, placement and power supply.
             <br />
             We’ll help define the system.
           </p>
-          <ConciergeLinks onInquiry={inquiry} />
-          <button className="button button-outline" onClick={inquiry}>
-            Send a project inquiry
+          <button className="button button-dark" onClick={inquiry}>
+            Private UAE Consultation
           </button>
           <p className="small-note">{CONCIERGE.locationLabel}</p>
         </section>
