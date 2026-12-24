@@ -589,7 +589,7 @@ textarea { resize: vertical; }
 /* Desert landing copy: keep legible over the dunes without a boxed panel. */
 .scroll-story:not(.reduced-story) .desert-copy::before { content: ""; position: absolute; inset: -70px -90px -70px calc(-1 * var(--gutter)); background: radial-gradient(ellipse at 25% 55%, rgba(244,228,203,.86) 0%, rgba(244,228,203,.5) 45%, transparent 72%); filter: blur(26px); z-index: -1; pointer-events: none; }
 @media (max-width: 767px) {
-  .story-desert-hd { top: auto; bottom: 0; height: 62%; object-position: 42% 62%; -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); }
+  .story-desert-hd { top: auto; bottom: 0; height: 66%; object-position: 42% 62%; -webkit-mask-image: linear-gradient(transparent, #000 12%); mask-image: linear-gradient(transparent, #000 12%); }
   /* Keep the mobile desert caption readable where the sand wash lifts for the landing. */
   .scroll-story:not(.reduced-story) .desert-copy { text-shadow: 0 0 18px rgba(244,228,203,.9), 0 0 6px rgba(244,228,203,.8); }
   .scroll-story:not(.reduced-story) .desert-copy::before { inset: -40px -24px; background: radial-gradient(ellipse at 30% 50%, rgba(244,228,203,.8) 0%, rgba(244,228,203,.4) 55%, transparent 80%); }
