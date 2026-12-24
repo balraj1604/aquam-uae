@@ -326,9 +326,9 @@ function PaybackChart({
             <circle cx={crossX} cy={crossY} r="13" className="dot-halo" />
             <circle cx={crossX} cy={crossY} r="5" className="dot-crossover" />
             <text
-              x={crossX + (payback > 3.6 ? -14 : 14)}
-              y={Math.max(top + 22, crossY - 14)}
-              textAnchor={payback > 3.6 ? "end" : "start"}
+              x={Math.min(right - 72, Math.max(left + 72, crossX))}
+              y={Math.min(bottom - 10, crossY + 28)}
+              textAnchor="middle"
               className="callout-label"
             >
               {payback < 1.5
@@ -342,7 +342,7 @@ function PaybackChart({
         {netFiveYear > 0 && (
           <text
             x={right}
-            y={Math.max(top + 18, (yAt(spendAt(horizonYears)) + yAt(aquamAt(horizonYears))) / 2 + 4)}
+            y={Math.max(top + 14, yAt(spendAt(horizonYears)) - 12)}
             textAnchor="end"
             className="savings-end-label"
           >
@@ -579,7 +579,7 @@ function ClimateChart() {
           {abuDhabi.map((v, i) => (
             <circle key={`a-${i}`} cx={x(i)} cy={y(v)} r="2" className="dot-aquam" />
           ))}
-          <text x={x(5)} y={y(41) - 12} textAnchor="middle" className="climate-callout">
+          <text x={x(5)} y={y(41) + 20} textAnchor="middle" className="climate-callout">
             Jun · 41%
           </text>
           <text x={x(10)} y={y(62) - 12} textAnchor="middle" className="climate-callout">
