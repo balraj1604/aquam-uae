@@ -250,7 +250,7 @@ try {
   ];
   const source = sourceFiles.map(read).join("\n");
   assert.ok(
-    !/Confirmed on engineering|pour-closeup|desert-hero|LOADING SEQUENCE|frame-counter|chapter-rail|illustrativeYield/i.test(
+    !/Confirmed on engineering|pour-closeup|LOADING SEQUENCE|frame-counter|chapter-rail|illustrativeYield/i.test(
       source,
     ),
   );

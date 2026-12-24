@@ -85,6 +85,9 @@ button, a, summary { outline-offset: 5px; }
 .story-canvas, .story-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
 .story-poster { top: 76px; height: calc(100% - 76px); }
 .story-viewport::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(236,230,220,.96), rgba(236,230,220,.78) 22%, rgba(236,230,220,0) 58%); }
+/* HD desert landing (with the lady) crossfades in at the end of the scroll. */
+.story-desert-hd { position: absolute; inset: 76px 0 0; width: 100%; height: calc(100% - 76px); object-fit: cover; object-position: 50% 50%; pointer-events: none; z-index: -1; opacity: 0; will-change: opacity; }
+.story-viewport::after { opacity: var(--story-wash, 1); }
 .story-overlay { position: absolute; left: var(--gutter); top: 50%; transform: translateY(-40%); width: min(520px, 40vw); padding: 0; }
 .arrival-copy h1 { max-width: 520px; }
 .hero-spec { font-size: 14px; margin-top: 28px; max-width: 400px; }
@@ -581,4 +584,13 @@ textarea { resize: vertical; }
   .payback-visual-head { flex-direction: column; gap: 12px; }
   .scale-metrics-row { grid-template-columns: 1fr; gap: 18px; }
   .bar-savings-tag { margin-left: 0; }
+}
+
+/* Desert landing copy: keep legible over the dunes without a boxed panel. */
+.scroll-story:not(.reduced-story) .desert-copy::before { content: ""; position: absolute; inset: -70px -90px -70px calc(-1 * var(--gutter)); background: radial-gradient(ellipse at 25% 55%, rgba(244,228,203,.86) 0%, rgba(244,228,203,.5) 45%, transparent 72%); filter: blur(26px); z-index: -1; pointer-events: none; }
+@media (max-width: 767px) {
+  .story-desert-hd { top: auto; bottom: 0; height: 62%; object-position: 42% 62%; -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); }
+  /* Keep the mobile desert caption readable where the sand wash lifts for the landing. */
+  .scroll-story:not(.reduced-story) .desert-copy { text-shadow: 0 0 18px rgba(244,228,203,.9), 0 0 6px rgba(244,228,203,.8); }
+  .scroll-story:not(.reduced-story) .desert-copy::before { inset: -40px -24px; background: radial-gradient(ellipse at 30% 50%, rgba(244,228,203,.8) 0%, rgba(244,228,203,.4) 55%, transparent 80%); }
 }

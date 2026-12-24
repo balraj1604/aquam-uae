@@ -14,7 +14,8 @@ export function ScrollShowcase() {
   const sectionRef = useRef<HTMLElement>(null),
     viewportRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null),
-    posterRef = useRef<HTMLImageElement>(null);
+    posterRef = useRef<HTMLImageElement>(null),
+    desertRef = useRef<HTMLImageElement>(null);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setReduced(mq.matches);
@@ -222,6 +223,11 @@ export function ScrollShowcase() {
       );
       callouts.forEach((el, i) => show(el, i === beat ? 1 : 0));
       viewport.style.setProperty("--progress", String(progress));
+      // Desert landing: crossfade to the Retina HD desert scene with the lady,
+      // and lift the left sand wash so she stays crisp.
+      const landing = fade(progress, 0.84, 0.95);
+      if (desertRef.current) desertRef.current.style.opacity = String(landing);
+      viewport.style.setProperty("--story-wash", String(1 - landing));
       if (progress !== target) wake();
     }
     const scroll = () => {
@@ -296,8 +302,20 @@ export function ScrollShowcase() {
           <canvas
             ref={canvasRef}
             className="story-canvas"
-            aria-label="AQ-20X opens to reveal its water treatment system, then stands in an empty desert concept scene"
+            aria-label="AQ-20X opens to reveal its water treatment system, then stands in a desert concept scene"
             role="img"
+          />
+        )}
+        {!reduced && (
+          <img
+            ref={desertRef}
+            className="story-desert-hd"
+            src={media("editorial/desert-hero-aq20x-hd.webp")}
+            width="1920"
+            height="1080"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
           />
         )}
         <div className="arrival-copy story-overlay" data-overlay="arrival">
